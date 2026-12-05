@@ -1,0 +1,265 @@
+"use client";
+import { useEffect, useState } from "react";
+import { getSupabase, publicUrl, slugify, RESERVED, formatDate } from "@/lib/supabase";
+import { brand, branches, placements, roles } from "@/config/brand";
+
+const EMPTY = { full_name: "", slug: "", role: "athlete", branch: "Fitness", city: "", bio: "", phone_public: "", instagram: "", email_public: "" };
+const EMPTY_C = { name: "", category: "", event_date: "", location: "", placement: "1", description: "", sponsors: "" };
+
+// Fotoğrafı yüklemeden önce küçültür (en uzun kenar 1400 px)
+function shrink(file) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob((b) => { URL.revokeObjectURL(url); resolve(b); }, "image/jpeg", 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
+export default function Panel() {
+  const sb = getSupabase();
+  const [user, setUser] = useState(null);
+  const [ready, setReady] = useState(false);
+  const [exists, setExists] = useState(false);
+  const [f, setF] = useState(EMPTY);
+  const [photo, setPhoto] = useState(null);
+  const [comps, setComps] = useState([]);
+  const [photos, setPhotos] = useState([]);
+  const [c, setC] = useState(EMPTY_C);
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    sb.auth.getSession().then(async ({ data }) => {
+      const u = data.session?.user;
+      if (!u) { window.location.href = "/giris"; return; }
+      setUser(u);
+      await loadAll(u.id);
+      setReady(true);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function loadAll(uid) {
+    const { data: p } = await sb.from("profiles").select("*").eq("id", uid).maybeSingle();
+    if (p) {
+      setExists(true);
+      setPhoto(p.photo_url);
+      setF({ ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, p[k] ?? ""])) });
+      const [{ data: cs }, { data: ph }] = await Promise.all([
+        sb.from("competitions").select("*").eq("profile_id", uid).order("event_date", { ascending: false }),
+        sb.from("competition_photos").select("*").eq("profile_id", uid).order("sort_order"),
+      ]);
+      setComps(cs || []);
+      setPhotos(ph || []);
+    }
+  }
+
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const setCc = (k) => (e) => setC({ ...c, [k]: e.target.value });
+  const flash = (m) => { setErr(""); setMsg(m); setTimeout(() => setMsg(""), 3500); };
+
+  async function saveProfile(e) {
+    e.preventDefault();
+    setErr("");
+    const slug = slugify(f.slug || f.full_name);
+    if (slug.length < 3) return setErr("Kısa link en az 3 karakter olmalı.");
+    if (RESERVED.includes(slug)) return setErr("Bu kısa link kullanılamaz, başka bir tane seçin.");
+    setBusy(true);
+    const row = { ...f, slug, id: user.id };
+    const { error } = exists
+      ? await sb.from("profiles").update(row).eq("id", user.id)
+      : await sb.from("profiles").insert(row);
+    setBusy(false);
+    if (error) {
+      if (error.code === "23505") return setErr("Bu kısa link başkası tarafından alınmış.");
+      return setErr("Kaydedilemedi: " + error.message);
+    }
+    setF({ ...f, slug });
+    setExists(true);
+    flash("Profil kaydedildi.");
+  }
+
+  async function uploadAvatar(e) {
+    const file = e.target.files?.[0];
+    if (!file || !exists) return;
+    setBusy(true);
+    const blob = await shrink(file);
+    const path = `${user.id}/avatar-${Date.now()}.jpg`;
+    const { error } = await sb.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg", upsert: true });
+    if (!error) await sb.from("profiles").update({ photo_url: path }).eq("id", user.id);
+    setBusy(false);
+    if (error) return setErr("Fotoğraf yüklenemedi: " + error.message);
+    setPhoto(path);
+    flash("Profil fotoğrafı güncellendi.");
+  }
+
+  async function addComp(e) {
+    e.preventDefault();
+    setBusy(true);
+    const { error } = await sb.from("competitions").insert({
+      profile_id: user.id,
+      name: c.name.trim(),
+      category: c.category.trim() || null,
+      event_date: c.event_date || null,
+      location: c.location.trim() || null,
+      placement: c.placement,
+      description: c.description.trim() || null,
+      sponsor_names: c.sponsors.split(",").map((s) => s.trim()).filter(Boolean),
+    });
+    setBusy(false);
+    if (error) return setErr("Müsabaka eklenemedi: " + error.message);
+    setC(EMPTY_C);
+    await loadAll(user.id);
+    flash("Müsabaka vitrine eklendi. Şimdi fotoğraflarını ekleyebilirsiniz.");
+  }
+
+  async function addPhotos(compId, files) {
+    setBusy(true);
+    let n = photos.filter((p) => p.competition_id === compId).length;
+    for (const file of Array.from(files).slice(0, 10)) {
+      const blob = await shrink(file);
+      if (!blob) continue;
+      const path = `${user.id}/comp-${compId}-${Date.now()}-${n}.jpg`;
+      const { error } = await sb.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg" });
+      if (error) { setErr("Fotoğraf yüklenemedi: " + error.message); break; }
+      await sb.from("competition_photos").insert({ competition_id: compId, profile_id: user.id, path, sort_order: n++ });
+    }
+    setBusy(false);
+    await loadAll(user.id);
+    flash("Fotoğraflar eklendi.");
+  }
+
+  async function delComp(comp) {
+    if (!window.confirm(`"${comp.name}" vitrinden silinsin mi? Bu geri alınamaz.`)) return;
+    const paths = photos.filter((p) => p.competition_id === comp.id).map((p) => p.path);
+    if (paths.length) await sb.storage.from("avatars").remove(paths);
+    const { error } = await sb.from("competitions").delete().eq("id", comp.id);
+    if (error) return setErr("Silinemedi: " + error.message);
+    await loadAll(user.id);
+    flash("Müsabaka silindi.");
+  }
+
+  async function signOut() {
+    await sb.auth.signOut();
+    window.location.href = "/";
+  }
+
+  if (!ready) return <main className="wrap"><p className="mu" style={{ paddingTop: 40 }}>Yükleniyor…</p></main>;
+
+  const filled = [photo, f.bio.length > 60, f.phone_public, f.city, comps.length > 0].filter(Boolean).length;
+  const power = Math.round((filled / 5) * 100);
+
+  return (
+    <main className="wrap">
+      <header className="top">
+        <a className="logo" href="/">{brand.name}</a>
+        <button className="pill" style={{ border: 0, cursor: "pointer" }} onClick={signOut}>Çıkış</button>
+      </header>
+      <h1 style={{ fontSize: 40, margin: "6px 0 4px" }}>Panelim</h1>
+      <p className="mu" style={{ marginTop: 0 }}>{user.email}</p>
+
+      {exists && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between" }}><b>Profil gücü</b><b>{power}%</b></div>
+          <div style={{ height: 10, borderRadius: 99, background: "var(--sf2)", overflow: "hidden", margin: "8px 0" }}>
+            <i style={{ display: "block", height: "100%", width: power + "%", background: "var(--grad)" }} />
+          </div>
+          <a className="btn" style={{ width: "100%" }} href={`/${f.slug}`}>Profilimi görüntüle</a>
+        </div>
+      )}
+
+      {msg && <p className="okmsg">{msg}</p>}
+      {err && <p className="err">{err}</p>}
+
+      <div className="sec"><h2>Profil</h2></div>
+      <form className="form" onSubmit={saveProfile}>
+        {exists && (
+          <div className="fl">
+            <label htmlFor="ph">Profil fotoğrafı</label>
+            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              <span className="av" style={photo ? { backgroundImage: `url(${publicUrl(photo)})` } : undefined} />
+              <input id="ph" type="file" accept="image/*" onChange={uploadAvatar} disabled={busy} />
+            </div>
+          </div>
+        )}
+        <div className="two">
+          <div className="fl"><label htmlFor="fn">Ad soyad</label><input id="fn" required value={f.full_name} onChange={set("full_name")} /></div>
+          <div className="fl"><label htmlFor="sl">Kısa link</label><input id="sl" placeholder="emre-kaya" value={f.slug} onChange={set("slug")} /></div>
+        </div>
+        <div className="two">
+          <div className="fl"><label htmlFor="ro">Rol</label>
+            <select id="ro" value={f.role} onChange={set("role")}>{Object.entries(roles).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+          <div className="fl"><label htmlFor="br">Branş</label>
+            <select id="br" value={f.branch} onChange={set("branch")}>{branches.map((b) => <option key={b}>{b}</option>)}</select></div>
+        </div>
+        <div className="two">
+          <div className="fl"><label htmlFor="ci">Şehir</label><input id="ci" value={f.city} onChange={set("city")} /></div>
+          <div className="fl"><label htmlFor="pp">WhatsApp numarası</label><input id="pp" inputMode="tel" value={f.phone_public} onChange={set("phone_public")} /></div>
+        </div>
+        <div className="two">
+          <div className="fl"><label htmlFor="ig">Instagram kullanıcı adı</label><input id="ig" value={f.instagram} onChange={set("instagram")} /></div>
+          <div className="fl"><label htmlFor="em">Herkese açık e-posta</label><input id="em" type="email" value={f.email_public} onChange={set("email_public")} /></div>
+        </div>
+        <div className="fl"><label htmlFor="bi">Biyografi</label><textarea id="bi" maxLength={1000} value={f.bio} onChange={set("bio")} /></div>
+        <button className="btn pri" disabled={busy}>{exists ? "Kaydet" : "Profilimi oluştur"}</button>
+        {f.slug && <p className="note">Profil linkiniz: {typeof window !== "undefined" ? window.location.origin : ""}/{slugify(f.slug || f.full_name)}</p>}
+      </form>
+
+      {exists && (
+        <>
+          <div className="sec"><h2>Vitrin</h2><span className="sm mu">{comps.length} müsabaka</span></div>
+          {comps.map((cp) => {
+            const pl = placements[cp.placement];
+            const n = photos.filter((p) => p.competition_id === cp.id).length;
+            return (
+              <div className="card" key={cp.id} style={{ marginBottom: 10 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                  <div>
+                    <b style={{ fontSize: 17 }}>{cp.name}</b>
+                    <div className="sm mu">{[pl?.label, cp.category, formatDate(cp.event_date), cp.location].filter(Boolean).join(" · ")}</div>
+                    <div className="sm mu">{n} fotoğraf</div>
+                  </div>
+                  <button className="btn" style={{ minHeight: 40, flex: "none" }} onClick={() => delComp(cp)} aria-label="Sil">✕</button>
+                </div>
+                <label className="btn" style={{ width: "100%", marginTop: 10, position: "relative", overflow: "hidden" }}>
+                  Fotoğraf ekle
+                  <input type="file" accept="image/*" multiple disabled={busy} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }}
+                    onChange={(e) => e.target.files?.length && addPhotos(cp.id, e.target.files)} />
+                </label>
+              </div>
+            );
+          })}
+
+          <details className="card" style={{ marginTop: 10 }}>
+            <summary style={{ cursor: "pointer", fontWeight: 700 }}>+ Müsabaka ekle</summary>
+            <form className="form" style={{ marginTop: 12 }} onSubmit={addComp}>
+              <div className="fl"><label htmlFor="cn">Müsabaka adı</label><input id="cn" required value={c.name} onChange={setCc("name")} placeholder="EMPRO Classic" /></div>
+              <div className="two">
+                <div className="fl"><label htmlFor="cc">Kategori</label><input id="cc" value={c.category} onChange={setCc("category")} placeholder="Classic Physique" /></div>
+                <div className="fl"><label htmlFor="cp">Derece</label>
+                  <select id="cp" value={c.placement} onChange={setCc("placement")}>{Object.entries(placements).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></div>
+              </div>
+              <div className="two">
+                <div className="fl"><label htmlFor="cd">Tarih</label><input id="cd" type="date" value={c.event_date} onChange={setCc("event_date")} /></div>
+                <div className="fl"><label htmlFor="cl">Yer</label><input id="cl" value={c.location} onChange={setCc("location")} placeholder="İstanbul, Türkiye" /></div>
+              </div>
+              <div className="fl"><label htmlFor="ct">Açıklama</label><textarea id="ct" maxLength={1000} value={c.description} onChange={setCc("description")} /></div>
+              <div className="fl"><label htmlFor="cs">Sponsorlar (virgülle ayırın)</label><input id="cs" value={c.sponsors} onChange={setCc("sponsors")} /></div>
+              <button className="btn pri" disabled={busy}>Vitrine ekle</button>
+            </form>
+          </details>
+        </>
+      )}
+    </main>
+  );
+}
