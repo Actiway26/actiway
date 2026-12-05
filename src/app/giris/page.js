@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { brand } from "@/config/brand";
+import SiteNav from "@/components/SiteNav";
 
 export default function Giris() {
   const [email, setEmail] = useState("");
@@ -71,6 +72,7 @@ export default function Giris() {
       {msg && <p className="okmsg">{msg}</p>}
       {err && <p className="err">{err}</p>}
       <p className="note">Telefonla (SMS kodu) giriş bir sonraki aşamada eklenecek.</p>
+    <SiteNav active="panel" />
     </main>
   );
 }

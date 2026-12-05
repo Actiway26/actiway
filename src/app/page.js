@@ -1,4 +1,5 @@
 import { brand } from "@/config/brand";
+import SiteNav from "@/components/SiteNav";
 
 const features = [
   ["NFC + QR kart", "Telefona dokundur, profil açılsın."],
@@ -56,6 +57,7 @@ export default function Home() {
         ))}
       </div>
       <p className="note">Ödeme sistemi yakında. Şu an profil ve vitrin ücretsiz deneme aşamasında.</p>
+    <SiteNav active="home" />
     </main>
   );
 }

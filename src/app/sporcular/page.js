@@ -1,5 +1,6 @@
 import { getServerSupabase, publicUrl } from "@/lib/supabase";
 import { brand, roles } from "@/config/brand";
+import SiteNav from "@/components/SiteNav";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Sporcular | ${brand.name}` };
@@ -35,6 +36,7 @@ export default async function Sporcular() {
           );
         })}
       </div>
+    <SiteNav active="list" />
     </main>
   );
 }

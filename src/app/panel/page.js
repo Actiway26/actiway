@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { getSupabase, publicUrl, slugify, RESERVED, formatDate } from "@/lib/supabase";
 import { brand, branches, placements, roles } from "@/config/brand";
+import SiteNav from "@/components/SiteNav";
+import { ListEditor, AvailabilityEditor } from "@/components/panel/Extras";
 
 const EMPTY = { full_name: "", slug: "", role: "athlete", branch: "Fitness", city: "", bio: "", phone_public: "", instagram: "", email_public: "" };
 const EMPTY_C = { name: "", category: "", event_date: "", location: "", placement: "1", description: "", sponsors: "" };
@@ -178,8 +180,12 @@ export default function Panel() {
         </div>
       )}
 
-      {msg && <p className="okmsg">{msg}</p>}
-      {err && <p className="err">{err}</p>}
+      {(msg || err) && (
+        <div role="status" onClick={() => { setMsg(""); setErr(""); }}
+          style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: "calc(84px + env(safe-area-inset-bottom, 0px))", zIndex: 40, maxWidth: "92vw", padding: "12px 16px", borderRadius: 14, fontWeight: 600, background: err ? "#3a1512" : "#fff", color: err ? "#ff8a80" : "#000", border: err ? "1px solid #ff453a" : 0 }}>
+          {err || msg}
+        </div>
+      )}
 
       <div className="sec"><h2>Profil</h2></div>
       <form className="form" onSubmit={saveProfile}>
@@ -258,8 +264,33 @@ export default function Panel() {
               <button className="btn pri" disabled={busy}>Vitrine ekle</button>
             </form>
           </details>
+
+          <div className="sec"><h2>Profil bölümleri</h2></div>
+          <ListEditor sb={sb} uid={user.id} table="sponsors" title="Sponsorlar" ok={flash} fail={setErr}
+            fields={[{ k: "name", label: "Sponsor adı", required: true }, { k: "discount_code", label: "İndirim kodu (varsa)", ph: "EMRE10" }, { k: "url", label: "Web sitesi (varsa)", type: "url", ph: "https://" }]}
+            imgField="logo_path" imgLabel="Logo"
+            rowTitle={(i) => i.name} rowSub={(i) => (i.discount_code ? `Kod: ${i.discount_code}` : "")}
+            toRow={(f) => ({ name: f.name.trim(), discount_code: f.discount_code.trim() || null, url: f.url.trim() || null })} />
+          <ListEditor sb={sb} uid={user.id} table="certificates" title="Eğitimler ve sertifikalar" ok={flash} fail={setErr}
+            fields={[{ k: "institution", label: "Kurum", required: true, ph: "Sakarya Üniversitesi" }, { k: "title", label: "Unvan / belge", ph: "Beden Eğitimi Öğretmeni" }]}
+            imgField="logo_path" imgLabel="Logo"
+            rowTitle={(i) => i.institution} rowSub={(i) => i.title || ""}
+            toRow={(f) => ({ institution: f.institution.trim(), title: f.title.trim() || null })} />
+          <ListEditor sb={sb} uid={user.id} table="packages" title="Programlar ve paketler" order="price_kurus" ok={flash} fail={setErr}
+            fields={[
+              { k: "title", label: "Program adı", required: true, ph: "3 Aylık Program" },
+              { k: "description", label: "Açıklama", type: "textarea" },
+              { k: "price", label: "Fiyat (TL)", type: "number", required: true, inputMode: "numeric" },
+              { k: "max_installments", label: "Azami taksit", type: "select", def: "1", options: [["1", "Tek çekim"], ["3", "3 taksit"], ["6", "6 taksit"], ["9", "9 taksit"], ["12", "12 taksit"]] },
+              { k: "package_type", label: "Tür", type: "select", def: "online_training", options: [["online_training", "Online eğitim"], ["coaching", "Koçluk"], ["gym_membership", "Salon üyeliği"], ["other", "Diğer"]] },
+            ]}
+            imgField="image_path" imgLabel="Görsel"
+            rowTitle={(i) => i.title} rowSub={(i) => `${new Intl.NumberFormat("tr-TR").format(i.price_kurus / 100)} TL${i.max_installments > 1 ? ` · ${i.max_installments} taksit` : ""}`}
+            toRow={(f) => ({ title: f.title.trim(), description: f.description.trim() || null, price_kurus: Math.round(Number(f.price) * 100), max_installments: Number(f.max_installments), package_type: f.package_type })} />
+          <AvailabilityEditor sb={sb} uid={user.id} ok={flash} fail={setErr} />
         </>
       )}
+    <SiteNav active="panel" />
     </main>
   );
 }
