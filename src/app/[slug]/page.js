@@ -10,7 +10,7 @@ async function load(slug) {
   const { data: p } = await sb.from("profiles").select("*").eq("slug", slug).maybeSingle();
   if (!p) return null;
   const q = (t) => sb.from(t).select("*").eq("profile_id", p.id);
-  const [comps, photos, spons, certs, pkgs, avail, studs, sphotos] = await Promise.all([
+  const [comps, photos, spons, certs, pkgs, avail, studs, sphotos, sban] = await Promise.all([
     q("competitions").order("event_date", { ascending: false }),
     q("competition_photos").order("sort_order"),
     q("sponsors").order("sort_order"),
@@ -19,6 +19,7 @@ async function load(slug) {
     q("availability").order("weekday").order("start_time"),
     q("students").eq("status", "approved").order("sort_order").order("approved_at", { ascending: false }),
     q("student_photos").order("sort_order"),
+    q("sponsor_banners").maybeSingle(),
   ]);
   return {
     profile: p,
@@ -30,6 +31,7 @@ async function load(slug) {
     availability: avail.data || [],
     students: studs.data || [],
     studentPhotos: sphotos.data || [],
+    sponsorBanner: sban.data || null,
   };
 }
 

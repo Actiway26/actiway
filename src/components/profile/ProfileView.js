@@ -5,6 +5,7 @@ import { publicUrl, formatDate, getSupabase } from "@/lib/supabase";
 import Carousel from "@/components/Carousel";
 import StudentCard from "@/components/students/StudentCard";
 import AdSlot from "@/components/AdSlot";
+import SponsorBanner from "./SponsorBanner";
 import TabBar from "./TabBar";
 import QR from "./QR";
 import { Icon, Verified } from "./icons";
@@ -23,7 +24,8 @@ function waLink(phone, text) {
   return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
-export default function ProfileView({ profile: p, competitions, photos, sponsors, certificates, packages, availability, students = [], studentPhotos = [], embedded = false }) {
+export default function ProfileView({ profile: p, competitions, photos, sponsors, certificates, packages, availability, students = [], studentPhotos = [], sponsorBanner = null, embedded = false }) {
+  const slotOn = !!(sponsorBanner && p.sponsor_slot_until && p.sponsor_slot_until >= new Date().toISOString().slice(0, 10));
   const [origin, setOrigin] = useState("");
   const [toast, setToast] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
@@ -118,6 +120,8 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
             <a className="btn block" href={`/${p.slug}/vcard`}>{Icon.contact}<span>Rehbere Kaydet</span></a>
           </section>
 
+          {slotOn && <SponsorBanner profileId={p.id} b={sponsorBanner} embedded={embedded} />}
+
           {showStu && (
             <>
               <div className="sec"><h2>Öğrenci sonuçları</h2><span className="sm mu">{students.length} öğrenci</span></div>
@@ -184,7 +188,7 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
             </section>
           )}
 
-          {!embedded && !p.ads_off && <AdSlot placement="profil" />}
+          {!embedded && !p.ads_off && !slotOn && <AdSlot placement="profil" />}
           <Contact p={p} url={url} wa={wa} />
         </>
       )}

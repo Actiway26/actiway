@@ -6,6 +6,7 @@ import SiteNav from "@/components/SiteNav";
 import { ListEditor, AvailabilityEditor } from "@/components/panel/Extras";
 import PasswordCard from "@/components/panel/PasswordCard";
 import Students from "@/components/panel/Students";
+import SponsorSlot from "@/components/panel/SponsorSlot";
 
 const EMPTY = { full_name: "", slug: "", role: "athlete", branch: "Fitness", city: "", bio: "", phone_public: "", instagram: "", email_public: "", audiences: [] };
 const EMPTY_C = { name: "", category: "", event_date: "", location: "", placement: "1", description: "", sponsors: "" };
@@ -43,6 +44,7 @@ export default function Panel() {
   const [busy, setBusy] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [vmode, setVmode] = useState("competitions");
+  const [slotUntil, setSlotUntil] = useState(null);
 
   useEffect(() => {
     sb.auth.getSession().then(async ({ data }) => {
@@ -62,6 +64,7 @@ export default function Panel() {
       setExists(true);
       setPhoto(p.photo_url);
       setVmode(p.vitrin_mode || "competitions");
+      setSlotUntil(p.sponsor_slot_until || null);
       setF({ ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, p[k] ?? ""])) });
       const [{ data: cs }, { data: ph }] = await Promise.all([
         sb.from("competitions").select("*").eq("profile_id", uid).order("event_date", { ascending: false }),
@@ -195,6 +198,7 @@ export default function Panel() {
         <div className="two" style={{ marginBottom: 14 }}>
           <a className="btn" href="/panel/adaylar">Aday listesi</a>
           <a className="btn" href="/panel/reklamlar">Reklamlar</a>
+          <a className="btn" href="/panel/sponsor-alanlari" style={{ gridColumn: "1 / -1" }}>Sponsor alanları</a>
         </div>
       )}
 
@@ -316,6 +320,7 @@ export default function Panel() {
           </details>}
 
           <div className="sec"><h2>Profil bölümleri</h2></div>
+          <SponsorSlot sb={sb} uid={user.id} until={slotUntil} ok={flash} fail={setErr} />
           <ListEditor sb={sb} uid={user.id} table="sponsors" title="Sponsorlar" ok={flash} fail={setErr}
             fields={[{ k: "name", label: "Sponsor adı", required: true }, { k: "discount_code", label: "İndirim kodu (varsa)", ph: "EMRE10" }, { k: "url", label: "Web sitesi (varsa)", type: "url", ph: "https://" }]}
             imgField="logo_path" imgLabel="Logo"
