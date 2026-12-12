@@ -1,6 +1,7 @@
 import { getServerSupabase, publicUrl } from "@/lib/supabase";
 import { brand, roles } from "@/config/brand";
 import SiteNav from "@/components/SiteNav";
+import AdSlot from "@/components/AdSlot";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: `Sporcular | ${brand.name}` };
@@ -19,6 +20,7 @@ export default async function Sporcular() {
     <main className="wrap">
       <header className="top"><a className="logo" href="/">{brand.name}</a></header>
       <h1 style={{ fontSize: 40, margin: "6px 0 12px" }}>Sporcular</h1>
+      <AdSlot placement="sporcular" />
       <div style={{ display: "grid", gap: 10 }}>
         {list.length === 0 && <div className="empty">Henüz profil yok. İlk profili sen oluştur!</div>}
         {list.map((a) => {

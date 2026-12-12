@@ -1,5 +1,6 @@
 import { brand } from "@/config/brand";
 import SiteNav from "@/components/SiteNav";
+import AdSlot from "@/components/AdSlot";
 
 const features = [
   ["NFC + QR kart", "Telefona dokundur, profil açılsın."],
@@ -44,6 +45,7 @@ export default function Home() {
         ))}
       </div>
 
+      <div style={{ marginTop: 14 }}><AdSlot placement="home" /></div>
       <a className="card" href="/rehber" style={{ display: "block", textDecoration: "none", marginTop: 14 }}>
         <span className="pill">Rehber</span>
         <h3 style={{ fontSize: 20, margin: "8px 0 4px" }}>Antrenörlük belgesi nasıl alınır?</h3>

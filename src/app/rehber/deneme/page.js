@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { quiz } from "@/content/rehber";
 import { brand } from "@/config/brand";
+import AdSlot from "@/components/AdSlot";
 
 export default function Deneme() {
   const [i, setI] = useState(0);
@@ -61,6 +62,7 @@ export default function Deneme() {
               <button className="btn" onClick={share}>Paylaş</button>
             </div>
           </section>
+          <AdSlot placement="deneme" />
           <a className="card" href="/onizle" style={{ display: "block", textDecoration: "none" }}>
             <b style={{ fontSize: 20 }}>Belgeni aldığında herkes görsün</b>
             <p className="mu" style={{ margin: "4px 0 12px" }}>Sertifikaların ve öğrencilerinle dijital profilini 1 dakikada oluştur.</p>

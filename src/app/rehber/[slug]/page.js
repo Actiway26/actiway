@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { articles, UPDATED } from "@/content/rehber";
 import { brand } from "@/config/brand";
 import SiteNav from "@/components/SiteNav";
+import AdSlot from "@/components/AdSlot";
 
 export function generateStaticParams() {
   return articles.map((a) => ({ slug: a.slug }));
@@ -47,6 +48,8 @@ export default async function Article({ params }) {
           {a.sources.map(([t, u]) => <li key={u}><a href={u} target="_blank" rel="noopener">{t}</a></li>)}
         </ul>
       </article>
+
+      <AdSlot placement="yazi" />
 
       <a className="card ra-cta" href="/rehber/deneme">
         <b style={{ fontSize: 20 }}>Kendini dene</b>

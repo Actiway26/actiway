@@ -1,6 +1,7 @@
 import { articles, UPDATED } from "@/content/rehber";
 import { brand } from "@/config/brand";
 import SiteNav from "@/components/SiteNav";
+import AdSlot from "@/components/AdSlot";
 
 export const metadata = {
   title: `Rehber: Antrenörlük belgesi, sporcu lisansı ve deneme sınavı | ${brand.name}`,
@@ -20,6 +21,8 @@ export default function Rehber() {
         <p className="mu" style={{ margin: 0 }}>Mevzuat, anatomi, antrenman ve beslenmeden 15 soru. Cevabını hemen gör, açıklamasını oku.</p>
         <span className="btn pri block" style={{ marginTop: 14 }}>Denemeyi başlat</span>
       </a>
+
+      <AdSlot placement="rehber" />
 
       {articles.map((a) => (
         <a key={a.slug} className="card rh-item" href={`/rehber/${a.slug}`}>
