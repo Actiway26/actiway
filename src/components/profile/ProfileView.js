@@ -21,7 +21,7 @@ function waLink(phone, text) {
   return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
-export default function ProfileView({ profile: p, competitions, photos, sponsors, certificates, packages, availability }) {
+export default function ProfileView({ profile: p, competitions, photos, sponsors, certificates, packages, availability, embedded = false }) {
   const [origin, setOrigin] = useState("");
   const [toast, setToast] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
@@ -39,6 +39,7 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
 
   const [tab, setTab] = useState("profil");
   useEffect(() => {
+    if (embedded) { if (!tabs.some((t) => t.key === tab)) setTab("profil"); return; }
     const read = () => {
       const h = window.location.hash.slice(1);
       setTab(tabs.some((t) => t.key === h) ? h : "profil");
@@ -46,10 +47,12 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
-  }, [tabs]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tabs, embedded]);
   const go = (k) => {
-    history.replaceState(null, "", k === "profil" ? window.location.pathname : `#${k}`);
     setTab(k);
+    if (embedded) return;
+    history.replaceState(null, "", k === "profil" ? window.location.pathname : `#${k}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 

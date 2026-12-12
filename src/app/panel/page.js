@@ -40,12 +40,14 @@ export default function Panel() {
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     sb.auth.getSession().then(async ({ data }) => {
       const u = data.session?.user;
       if (!u) { window.location.href = "/giris"; return; }
       setUser(u);
+      sb.rpc("is_admin").then(({ data: a }) => setIsAdmin(!!a));
       await loadAll(u.id);
       setReady(true);
     });
@@ -64,7 +66,22 @@ export default function Panel() {
       ]);
       setComps(cs || []);
       setPhotos(ph || []);
+    } else {
+      // Önizleme sayfasında doldurulan taslak varsa formu onunla doldur
+      try {
+        const d = JSON.parse(localStorage.getItem("aw-draft") || "null");
+        if (d?.profile) setF((cur) => ({ ...cur, ...Object.fromEntries(Object.entries(d.profile).filter(([k, v]) => k in EMPTY && v)) }));
+      } catch {}
     }
+  }
+
+  async function importDraft(uid) {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem("aw-draft") || "null"); } catch {}
+    if (!d) return;
+    if (d.competitions?.length) await sb.from("competitions").insert(d.competitions.map((c) => ({ ...c, profile_id: uid })));
+    if (d.sponsors?.length) await sb.from("sponsors").insert(d.sponsors.map((s, i) => ({ ...s, profile_id: uid, sort_order: i })));
+    try { localStorage.removeItem("aw-draft"); } catch {}
   }
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -88,6 +105,7 @@ export default function Panel() {
       return setErr("Kaydedilemedi: " + error.message);
     }
     setF({ ...f, slug });
+    if (!exists) { await importDraft(user.id); await loadAll(user.id); }
     setExists(true);
     flash("Profil kaydedildi.");
   }
@@ -170,6 +188,7 @@ export default function Panel() {
       </header>
       <h1 style={{ fontSize: 40, margin: "6px 0 4px" }}>Panelim</h1>
       <p className="mu" style={{ marginTop: 0 }}>{user.email}</p>
+      {isAdmin && <a className="btn block" style={{ marginBottom: 14 }} href="/panel/adaylar">Aday listesi (admin)</a>}
 
       {exists && (
         <div className="card" style={{ marginBottom: 14 }}>

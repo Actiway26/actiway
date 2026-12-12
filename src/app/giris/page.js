@@ -26,6 +26,12 @@ export default function Giris() {
   const [err, setErr] = useState("");
 
   useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("kayit") === "1") setMode("signup");
+    if (q.get("email")) setEmail(q.get("email"));
+  }, []);
+
+  useEffect(() => {
     const sb = getSupabase();
     sb.auth.getSession().then(({ data }) => { if (data.session) window.location.href = "/panel"; });
     const { data: sub } = sb.auth.onAuthStateChange((e, session) => {

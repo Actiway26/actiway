@@ -29,7 +29,7 @@ export function getServerSupabase() {
 
 export function publicUrl(path) {
   if (!path) return null;
-  if (path.startsWith("http")) return path;
+  if (/^(https?:|blob:|data:)/.test(path)) return path;
   return `${SUPABASE_URL}/storage/v1/object/public/avatars/${path}`;
 }
 

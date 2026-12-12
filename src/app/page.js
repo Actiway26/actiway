@@ -29,7 +29,7 @@ export default function Home() {
           zaman yanında.
         </p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <a className="btn pri" href="/giris">Profilini oluştur</a>
+          <a className="btn pri" href="/onizle">Profilini 1 dakikada gör</a>
           <a className="btn" href="/sporcular">Sporcuları keşfet</a>
         </div>
       </section>
