@@ -39,3 +39,20 @@ export const branches = [
   "Atletizm",
   "Dövüş Sporları",
 ];
+
+// Öğrenci vitrini: öğrencinin hedefi
+export const goals = {
+  weight_loss: "Kilo verme",
+  muscle: "Kas kazanma",
+  strength: "Güç artışı",
+  mobility: "Hareketlilik ve duruş",
+  conditioning: "Kondisyon",
+  health: "Sağlıklı yaşam ve alışkanlık",
+  stage: "Müsabakaya hazırlık",
+};
+
+export const vitrinModes = {
+  competitions: "Müsabakalarım",
+  students: "Öğrencilerim",
+  both: "İkisi birden",
+};

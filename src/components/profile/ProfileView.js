@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { brand, placements, roles } from "@/config/brand";
 import { publicUrl, formatDate, getSupabase } from "@/lib/supabase";
 import Carousel from "@/components/Carousel";
+import StudentCard from "@/components/students/StudentCard";
 import TabBar from "./TabBar";
 import QR from "./QR";
 import { Icon, Verified } from "./icons";
@@ -21,21 +22,27 @@ function waLink(phone, text) {
   return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
-export default function ProfileView({ profile: p, competitions, photos, sponsors, certificates, packages, availability, embedded = false }) {
+export default function ProfileView({ profile: p, competitions, photos, sponsors, certificates, packages, availability, students = [], studentPhotos = [], embedded = false }) {
   const [origin, setOrigin] = useState("");
   const [toast, setToast] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
   const url = `${origin}/${p.slug}`;
   const say = (t) => { setToast(t); setTimeout(() => setToast(""), 2200); };
 
+  const vm = p.vitrin_mode || "competitions";
+  const showComps = vm !== "students" && competitions.length > 0;
+  const showStu = vm !== "competitions" && students.length > 0;
+  const [vview, setVview] = useState(null);
+  const vcur = vview || (showComps ? "comps" : "stu");
+
   const tabs = useMemo(() => {
     const t = [{ key: "profil", label: "Profil", icon: "user" }];
-    if (competitions.length) t.push({ key: "vitrin", label: "Vitrin", icon: "trophy" });
+    if (showComps || showStu) t.push({ key: "vitrin", label: "Vitrin", icon: "trophy" });
     if (packages.length) t.push({ key: "programlar", label: "Programlar", icon: "bag" });
     if (availability.length) t.push({ key: "randevu", label: "Randevu", icon: "calendar" });
     t.push({ key: "paylas", label: "Paylaş", icon: "qr" });
     return t;
-  }, [competitions.length, packages.length, availability.length]);
+  }, [showComps, showStu, packages.length, availability.length]);
 
   const [tab, setTab] = useState("profil");
   useEffect(() => {
@@ -163,7 +170,24 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
         </>
       )}
 
-      {tab === "vitrin" && (
+      {tab === "vitrin" && showComps && showStu && (
+        <div className="vseg" role="tablist" style={{ marginTop: 6 }}>
+          <button role="tab" aria-selected={vcur === "comps"} className={vcur === "comps" ? "on" : ""} onClick={() => setVview("comps")}>Müsabakalarım</button>
+          <button role="tab" aria-selected={vcur === "stu"} className={vcur === "stu" ? "on" : ""} onClick={() => setVview("stu")}>Öğrencilerim</button>
+        </div>
+      )}
+
+      {tab === "vitrin" && showStu && vcur === "stu" && (
+        <>
+          <div className="sec"><h2>Öğrencilerim</h2><span className="sm mu">{students.length} öğrenci</span></div>
+          {students.map((st) => (
+            <StudentCard key={st.id} s={st} photos={studentPhotos.filter((x) => x.student_id === st.id).map((x) => publicUrl(x.path))} />
+          ))}
+          <p className="note">Kartlar öğrencilerin kendi onayıyla yayınlanmıştır.</p>
+        </>
+      )}
+
+      {tab === "vitrin" && showComps && vcur === "comps" && (
         <>
           <div className="sec"><h2>Vitrin</h2><span className="sm mu">{competitions.length} müsabaka</span></div>
           <div className="stats">
@@ -385,5 +409,8 @@ const CSS = `
 .socials { display: flex; justify-content: center; gap: 8px; margin: 20px 0; }
 .socials a { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--sf2); border: 1px solid var(--ln); }
 .socials svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 1.7; }
+.vseg { display: flex; background: var(--sf2); border: 1px solid var(--ln); border-radius: 16px; padding: 4px; }
+.vseg button { flex: 1; min-height: 42px; border: 0; background: none; border-radius: 12px; color: var(--mu2); font-weight: 600; cursor: pointer; }
+.vseg button.on { background: #fff; color: #000; }
 .toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: #fff; color: #000; padding: 10px 16px; border-radius: 14px; font-weight: 600; z-index: 40; }
 `;

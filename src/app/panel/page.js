@@ -5,6 +5,7 @@ import { brand, branches, placements, roles } from "@/config/brand";
 import SiteNav from "@/components/SiteNav";
 import { ListEditor, AvailabilityEditor } from "@/components/panel/Extras";
 import PasswordCard from "@/components/panel/PasswordCard";
+import Students from "@/components/panel/Students";
 
 const EMPTY = { full_name: "", slug: "", role: "athlete", branch: "Fitness", city: "", bio: "", phone_public: "", instagram: "", email_public: "" };
 const EMPTY_C = { name: "", category: "", event_date: "", location: "", placement: "1", description: "", sponsors: "" };
@@ -41,6 +42,7 @@ export default function Panel() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [vmode, setVmode] = useState("competitions");
 
   useEffect(() => {
     sb.auth.getSession().then(async ({ data }) => {
@@ -59,6 +61,7 @@ export default function Panel() {
     if (p) {
       setExists(true);
       setPhoto(p.photo_url);
+      setVmode(p.vitrin_mode || "competitions");
       setF({ ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, p[k] ?? ""])) });
       const [{ data: cs }, { data: ph }] = await Promise.all([
         sb.from("competitions").select("*").eq("profile_id", uid).order("event_date", { ascending: false }),
@@ -245,8 +248,10 @@ export default function Panel() {
 
       {exists && (
         <>
-          <div className="sec"><h2>Vitrin</h2><span className="sm mu">{comps.length} müsabaka</span></div>
-          {comps.map((cp) => {
+          <div className="sec"><h2>Vitrin</h2></div>
+          <Students sb={sb} uid={user.id} mode={vmode} onMode={setVmode} ok={flash} fail={setErr} />
+          {vmode !== "students" && <div className="sec"><h2>Müsabakalarım</h2><span className="sm mu">{comps.length} müsabaka</span></div>}
+          {vmode !== "students" && comps.map((cp) => {
             const pl = placements[cp.placement];
             const n = photos.filter((p) => p.competition_id === cp.id).length;
             return (
@@ -268,7 +273,7 @@ export default function Panel() {
             );
           })}
 
-          <details className="card" style={{ marginTop: 10 }}>
+          {vmode !== "students" && <details className="card" style={{ marginTop: 10 }}>
             <summary style={{ cursor: "pointer", fontWeight: 700 }}>+ Müsabaka ekle</summary>
             <form className="form" style={{ marginTop: 12 }} onSubmit={addComp}>
               <div className="fl"><label htmlFor="cn">Müsabaka adı</label><input id="cn" required value={c.name} onChange={setCc("name")} placeholder="EMPRO Classic" /></div>
@@ -285,7 +290,7 @@ export default function Panel() {
               <div className="fl"><label htmlFor="cs">Sponsorlar (virgülle ayırın)</label><input id="cs" value={c.sponsors} onChange={setCc("sponsors")} /></div>
               <button className="btn pri" disabled={busy}>Vitrine ekle</button>
             </form>
-          </details>
+          </details>}
 
           <div className="sec"><h2>Profil bölümleri</h2></div>
           <ListEditor sb={sb} uid={user.id} table="sponsors" title="Sponsorlar" ok={flash} fail={setErr}
