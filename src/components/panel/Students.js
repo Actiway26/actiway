@@ -168,7 +168,7 @@ export default function Students({ sb, uid, mode, onMode, ok, fail }) {
               <div className="fl">
                 <label htmlFor="sf">Fotoğraflar (isteğe bağlı, en fazla 6)</label>
                 <input id="sf" type="file" accept="image/*" multiple onChange={(e) => setFiles(Array.from(e.target.files || []).slice(0, 6))} />
-                <span className="sm mu">Fotoğraflar gizli tutulur; öğrenci onay verip hangilerinin, yüzü gizlenerek mi yayınlanacağını seçene kadar kimse göremez.</span>
+                <span className="sm mu">Fotoğraflar gizli tutulur; öğrenci onay verip hangilerinin, yüzü gizlenerek mi yayınlanacağını seçene kadar kimse göremez. Çıplaklık içeren fotoğraf yüklemeyin.</span>
               </div>
               <label style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 14, color: "var(--mu2)", cursor: "pointer" }}>
                 <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} style={{ width: 20, height: 20, marginTop: 2, flex: "none" }} />
