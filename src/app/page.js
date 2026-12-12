@@ -44,6 +44,12 @@ export default function Home() {
         ))}
       </div>
 
+      <a className="card" href="/rehber" style={{ display: "block", textDecoration: "none", marginTop: 14 }}>
+        <span className="pill">Rehber</span>
+        <h3 style={{ fontSize: 20, margin: "8px 0 4px" }}>Antrenörlük belgesi nasıl alınır?</h3>
+        <p className="sm mu" style={{ margin: 0 }}>Adım adım belge süreci, sporcu lisansı ve ücretsiz deneme sınavı.</p>
+      </a>
+
       <div className="sec"><h2>Üyelik</h2><span className="sm mu">aylık, KDV dahil</span></div>
       <div className="two">
         {plans.map((p) => (

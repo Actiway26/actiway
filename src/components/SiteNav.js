@@ -3,6 +3,7 @@ export default function SiteNav({ active }) {
   const items = [
     ["/", "Ana sayfa", "home"],
     ["/sporcular", "Sporcular", "list"],
+    ["/rehber", "Rehber", "rehber"],
     ["/panel", "Panelim", "panel"],
   ];
   return (

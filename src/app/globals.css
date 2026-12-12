@@ -57,6 +57,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .dots i.on { width: 18px; background: #fff; }
 /* site nav (non-profile pages) */
 .sitenav { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 20; display: flex; gap: 4px; padding: 6px; border-radius: 99px; background: rgba(28,28,30,.72); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
-.sitenav a { padding: 10px 16px; border-radius: 99px; text-decoration: none; font-size: 14px; font-weight: 600; color: var(--mu2); white-space: nowrap; }
+.sitenav a { padding: 10px 13px; border-radius: 99px; text-decoration: none; font-size: 14px; font-weight: 600; color: var(--mu2); white-space: nowrap; }
 .sitenav a.on { background: rgba(255,255,255,.14); color: #fff; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
