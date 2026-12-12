@@ -146,7 +146,7 @@ export default function Onay({ params }) {
 
               <section className="card">
                 <label className="consent"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} /><span>18 yaşından büyüğüm.</span></label>
-                <label className="consent" style={{ marginTop: 10 }}><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>{CONSENT}</span></label>
+                <label className="consent" style={{ marginTop: 10 }}><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /><span>{CONSENT} <a href="/kvkk" target="_blank" style={{ color: "inherit" }}>KVKK Aydınlatma Metni</a></span></label>
                 <button className="btn pri block" style={{ marginTop: 14 }} disabled={busy} onClick={approve}>{busy ? "Kaydediliyor…" : "Onaylıyorum, yayınlansın"}</button>
                 <button className="btn block" style={{ marginTop: 8 }} disabled={busy} onClick={() => remove("reject")}>İstemiyorum, sil</button>
                 {err && <p className="err" style={{ marginBottom: 0 }}>{err}</p>}

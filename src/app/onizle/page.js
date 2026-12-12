@@ -179,7 +179,7 @@ export default function Onizle() {
                   </label>
                   <details className="sm mu">
                     <summary style={{ cursor: "pointer" }}>Kişisel verilerin nasıl kullanılır?</summary>
-                    <p>Bu formda yazdığın ad, iletişim, branş, şehir ve profil bilgileri yalnızca ActiWay üyeliği hakkında seninle iletişime geçmek ve profilini hazırlamak için kullanılır; üçüncü kişilerle paylaşılmaz. Fotoğrafın sunucularımıza yüklenmez. Bilgilerinin silinmesini istediğinde siliyoruz; KVKK kapsamındaki haklarını kullanmak için bizimle iletişime geçebilirsin. Ayrıntılı aydınlatma metni hazırlanmaktadır.</p>
+                    <p>Bu formda yazdığın ad, iletişim, branş, şehir ve profil bilgileri yalnızca ActiWay üyeliği hakkında seninle iletişime geçmek ve profilini hazırlamak için kullanılır; satılmaz ve reklam amacıyla üçüncü kişilerle paylaşılmaz. Fotoğrafın sunucularımıza yüklenmez. İznini istediğin zaman geri alabilir, bilgilerinin silinmesini isteyebilirsin. Ayrıntılar: <a href="/kvkk" target="_blank" style={{ color: "inherit" }}>KVKK Aydınlatma Metni</a>.</p>
                   </details>
                   <button className="btn pri" disabled={busy}>{busy ? "Kaydediliyor…" : "Profilimi ayır"}</button>
                   {err && <p className="err" style={{ margin: 0 }}>{err}</p>}

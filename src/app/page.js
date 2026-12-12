@@ -63,6 +63,7 @@ export default function Home() {
         ))}
       </div>
       <p className="note">Ödeme sistemi yakında. Şu an profil ve vitrin ücretsiz deneme aşamasında.</p>
+      <p className="note" style={{ textAlign: "center", marginBottom: 90 }}><a href="/kvkk" style={{ color: "inherit" }}>KVKK Aydınlatma Metni</a> · <a href="/kullanim-sartlari" style={{ color: "inherit" }}>Kullanım Şartları</a></p>
     <SiteNav active="home" />
     </main>
   );

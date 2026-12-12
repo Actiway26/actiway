@@ -43,7 +43,7 @@ export function slugify(text) {
     .slice(0, 40);
 }
 
-export const RESERVED = ["giris", "panel", "sporcular", "sifre", "onizle", "rehber", "admin", "api", "kart", "vitrin", "demo", "onay"];
+export const RESERVED = ["giris", "panel", "sporcular", "sifre", "onizle", "rehber", "admin", "api", "kart", "vitrin", "demo", "onay", "kvkk", "kullanim-sartlari"];
 
 export function formatDate(iso) {
   if (!iso) return "";

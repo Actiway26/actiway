@@ -116,7 +116,7 @@ export default function Giris() {
         <button className="btn pri" disabled={busy || !email || (needsPass && !pass)}>{busy ? "Bekleyin…" : buttons[mode]}</button>
         {mode === "signup" && (
           <p className="note" style={{ margin: 0 }}>
-            Hesap oluşturarak kullanım şartlarını ve KVKK aydınlatma metnini kabul etmiş olursunuz. (Metinler hazırlanıyor.)
+            Hesap oluşturarak <a href="/kullanim-sartlari" target="_blank" style={{ color: "inherit" }}>Kullanım Şartları</a>’nı kabul etmiş olursunuz. Kişisel verileriniz <a href="/kvkk" target="_blank" style={{ color: "inherit" }}>KVKK Aydınlatma Metni</a>’ne uygun olarak işlenir.
           </p>
         )}
       </form>
