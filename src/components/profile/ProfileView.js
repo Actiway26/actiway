@@ -4,6 +4,7 @@ import { brand, placements, roles } from "@/config/brand";
 import { publicUrl, formatDate, getSupabase } from "@/lib/supabase";
 import Carousel from "@/components/Carousel";
 import StudentCard from "@/components/students/StudentCard";
+import AdSlot from "@/components/AdSlot";
 import TabBar from "./TabBar";
 import QR from "./QR";
 import { Icon, Verified } from "./icons";
@@ -183,6 +184,7 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
             </section>
           )}
 
+          {!embedded && !p.ads_off && <AdSlot placement="profil" />}
           <Contact p={p} url={url} wa={wa} />
         </>
       )}

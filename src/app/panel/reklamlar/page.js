@@ -5,7 +5,7 @@ import { brand } from "@/config/brand";
 import { AdCard, adImage } from "@/components/AdSlot";
 import SiteNav from "@/components/SiteNav";
 
-const PLACES = { home: "Ana sayfa", rehber: "Rehber listesi", yazi: "Rehber yazıları", deneme: "Deneme sınavı sonucu", sporcular: "Sporcular listesi" };
+const PLACES = { home: "Ana sayfa", rehber: "Rehber listesi", yazi: "Rehber yazıları", deneme: "Deneme sınavı sonucu", sporcular: "Sporcular listesi", profil: "Sporcu / antrenör profilleri" };
 const EMPTY = { advertiser: "", title: "", body: "", cta: "İncele", link_url: "https://", image_path: "", placements: ["rehber", "yazi", "deneme"], starts_on: "", ends_on: "", active: false };
 const today = () => new Date().toISOString().slice(0, 10);
 

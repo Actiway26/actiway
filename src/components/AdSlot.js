@@ -32,10 +32,14 @@ export function AdCard({ ad, href }) {
 }
 
 // Belirli bir alandaki yayındaki reklamlardan birini gösterir; gösterimi sayar (kişisel veri yok)
+const NAMES = { home: "Ana sayfa", rehber: "Rehber listesi", yazi: "Rehber yazısı", deneme: "Deneme sınavı sonucu", sporcular: "Sporcular listesi", profil: "Sporcu / antrenör profili" };
+
 export default function AdSlot({ placement }) {
   const [ad, setAd] = useState(null);
+  const [preview, setPreview] = useState(false);
   useEffect(() => {
     let off = false;
+    if (new URLSearchParams(window.location.search).has("reklamyeri")) { setPreview(true); return; }
     const sb = getSupabase();
     sb.from("ads").select("id, advertiser, title, body, cta, image_path, placements")
       .contains("placements", [placement]).eq("active", true).limit(20)
@@ -47,6 +51,13 @@ export default function AdSlot({ placement }) {
       });
     return () => { off = true; };
   }, [placement]);
+  if (preview) return (
+    <div className="card" style={{ border: "2px dashed var(--gold)", background: "transparent", textAlign: "center", padding: "34px 16px" }}>
+      <span className="adlbl" style={{ fontSize: 12, fontWeight: 700, padding: "4px 10px", borderRadius: 99, background: "var(--sf3)", color: "var(--mu2)" }}>Sponsorlu</span>
+      <div style={{ fontSize: 20, fontWeight: 800, marginTop: 10 }}>Reklam alanı</div>
+      <div className="sm mu">{NAMES[placement] || placement}</div>
+    </div>
+  );
   if (!ad) return null;
   return <AdCard ad={ad} href={`/reklam/${ad.id}`} />;
 }
