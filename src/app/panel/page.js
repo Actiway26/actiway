@@ -4,6 +4,7 @@ import { getSupabase, publicUrl, slugify, RESERVED, formatDate } from "@/lib/sup
 import { brand, branches, placements, roles } from "@/config/brand";
 import SiteNav from "@/components/SiteNav";
 import { ListEditor, AvailabilityEditor } from "@/components/panel/Extras";
+import PasswordCard from "@/components/panel/PasswordCard";
 
 const EMPTY = { full_name: "", slug: "", role: "athlete", branch: "Fitness", city: "", bio: "", phone_public: "", instagram: "", email_public: "" };
 const EMPTY_C = { name: "", category: "", event_date: "", location: "", placement: "1", description: "", sponsors: "" };
@@ -186,6 +187,8 @@ export default function Panel() {
           {err || msg}
         </div>
       )}
+
+      <PasswordCard sb={sb} ok={flash} fail={setErr} />
 
       <div className="sec"><h2>Profil</h2></div>
       <form className="form" onSubmit={saveProfile}>
