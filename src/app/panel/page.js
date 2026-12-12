@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import { getSupabase, publicUrl, slugify, RESERVED, formatDate } from "@/lib/supabase";
-import { brand, branches, placements, roles } from "@/config/brand";
+import { audiences, brand, branches, placements, roles } from "@/config/brand";
 import SiteNav from "@/components/SiteNav";
 import { ListEditor, AvailabilityEditor } from "@/components/panel/Extras";
 import PasswordCard from "@/components/panel/PasswordCard";
 import Students from "@/components/panel/Students";
 
-const EMPTY = { full_name: "", slug: "", role: "athlete", branch: "Fitness", city: "", bio: "", phone_public: "", instagram: "", email_public: "" };
+const EMPTY = { full_name: "", slug: "", role: "athlete", branch: "Fitness", city: "", bio: "", phone_public: "", instagram: "", email_public: "", audiences: [] };
 const EMPTY_C = { name: "", category: "", event_date: "", location: "", placement: "1", description: "", sponsors: "" };
 
 // Fotoğrafı yüklemeden önce küçültür (en uzun kenar 1400 px)
@@ -242,6 +242,24 @@ export default function Panel() {
           <div className="fl"><label htmlFor="em">Herkese açık e-posta</label><input id="em" type="email" value={f.email_public} onChange={set("email_public")} /></div>
         </div>
         <div className="fl"><label htmlFor="bi">Biyografi</label><textarea id="bi" maxLength={1000} value={f.bio} onChange={set("bio")} /></div>
+        {f.role !== "athlete" && (
+          <div className="fl">
+            <label>Kimlerle çalışıyorum <span className="mu" style={{ fontWeight: 400 }}>(en fazla 4)</span></label>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {audiences.map((a) => {
+                const on = (f.audiences || []).includes(a);
+                return (
+                  <button type="button" key={a} className="pill" aria-pressed={on}
+                    style={{ cursor: "pointer", fontSize: 14, padding: "8px 12px", ...(on ? { background: "#fff", color: "#000" } : {}) }}
+                    onClick={() => setF({ ...f, audiences: on ? f.audiences.filter((x) => x !== a) : [...(f.audiences || []), a].slice(0, 4) })}>
+                    {on ? "✓ " : ""}{a}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="sm mu">Profilinizin ilk ekranında görünür; yeni başlayanlara "benimle de çalışabilirsin" mesajı verir.</span>
+          </div>
+        )}
         <button className="btn pri" disabled={busy}>{exists ? "Kaydet" : "Profilimi oluştur"}</button>
         {f.slug && <p className="note">Profil linkiniz: {typeof window !== "undefined" ? window.location.origin : ""}/{slugify(f.slug || f.full_name)}</p>}
       </form>

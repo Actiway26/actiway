@@ -33,7 +33,8 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
   const showComps = vm !== "students" && competitions.length > 0;
   const showStu = vm !== "competitions" && students.length > 0;
   const [vview, setVview] = useState(null);
-  const vcur = vview || (showComps ? "comps" : "stu");
+  const isCoach = p.role === "coach" || p.role === "gym";
+  const vcur = vview || (showComps && !(isCoach && showStu) ? "comps" : "stu");
 
   const tabs = useMemo(() => {
     const t = [{ key: "profil", label: "Profil", icon: "user" }];
@@ -107,8 +108,24 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
             {(p.city || p.branch) && (
               <p className="loc">{[p.branch, p.city].filter(Boolean).join(" · ")}</p>
             )}
+            {p.audiences?.length > 0 && (
+              <div className="aud">
+                <div className="sm mu" style={{ marginBottom: 8 }}>Kimlerle çalışıyorum</div>
+                <div className="chips" style={{ marginTop: 0 }}>{p.audiences.map((a) => <span className="pill" key={a}>{a}</span>)}</div>
+              </div>
+            )}
             <a className="btn block" href={`/${p.slug}/vcard`}>{Icon.contact}<span>Rehbere Kaydet</span></a>
           </section>
+
+          {showStu && (
+            <>
+              <div className="sec"><h2>Öğrenci sonuçları</h2><span className="sm mu">{students.length} öğrenci</span></div>
+              {students.slice(0, 2).map((st) => (
+                <StudentCard key={st.id} s={st} photos={studentPhotos.filter((x) => x.student_id === st.id).map((x) => publicUrl(x.path))} />
+              ))}
+              {students.length > 2 && <button className="btn block" style={{ marginBottom: 14 }} onClick={() => { setVview("stu"); go("vitrin"); }}>Tüm öğrencileri gör {Icon.spark}</button>}
+            </>
+          )}
 
           {sponsors.length > 0 && (
             <section className="card">
@@ -172,8 +189,9 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
 
       {tab === "vitrin" && showComps && showStu && (
         <div className="vseg" role="tablist" style={{ marginTop: 6 }}>
-          <button role="tab" aria-selected={vcur === "comps"} className={vcur === "comps" ? "on" : ""} onClick={() => setVview("comps")}>Müsabakalarım</button>
-          <button role="tab" aria-selected={vcur === "stu"} className={vcur === "stu" ? "on" : ""} onClick={() => setVview("stu")}>Öğrencilerim</button>
+          {(isCoach ? ["stu", "comps"] : ["comps", "stu"]).map((k) => (
+            <button key={k} role="tab" aria-selected={vcur === k} className={vcur === k ? "on" : ""} onClick={() => setVview(k)}>{k === "stu" ? "Öğrencilerim" : "Müsabakalarım"}</button>
+          ))}
         </div>
       )}
 
@@ -409,6 +427,7 @@ const CSS = `
 .socials { display: flex; justify-content: center; gap: 8px; margin: 20px 0; }
 .socials a { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--sf2); border: 1px solid var(--ln); }
 .socials svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 1.7; }
+.aud { margin: -6px 0 18px; }
 .vseg { display: flex; background: var(--sf2); border: 1px solid var(--ln); border-radius: 16px; padding: 4px; }
 .vseg button { flex: 1; min-height: 42px; border: 0; background: none; border-radius: 12px; color: var(--mu2); font-weight: 600; cursor: pointer; }
 .vseg button.on { background: #fff; color: #000; }

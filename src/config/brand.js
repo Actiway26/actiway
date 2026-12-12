@@ -51,6 +51,17 @@ export const goals = {
   stage: "Müsabakaya hazırlık",
 };
 
+// Antrenör profilinde "Kimlerle çalışıyorum" etiketleri
+export const audiences = [
+  "Yeni başlayanlar",
+  "Kilo verme",
+  "Sağlıklı yaşam",
+  "Güç ve kas gelişimi",
+  "Kadınlara özel",
+  "Online koçluk",
+  "Müsabakaya hazırlık",
+];
+
 export const vitrinModes = {
   competitions: "Müsabakalarım",
   students: "Öğrencilerim",
