@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import { publicUrl } from "@/lib/supabase";
-import { CONTROLLER } from "@/content/legal";
 import { uploadImage } from "@/components/panel/Extras";
 import SponsorBanner from "@/components/profile/SponsorBanner";
 
@@ -15,9 +14,11 @@ export default function SponsorSlot({ sb, uid, until, ok, fail }) {
   const [stats, setStats] = useState(null);
   const [exists, setExists] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [req, setReq] = useState(null);
   const active = until && until >= today();
 
   useEffect(() => {
+    sb.from("sponsor_requests").select("requested_at").eq("profile_id", uid).maybeSingle().then(({ data }) => setReq(data?.requested_at || null));
     sb.from("sponsor_banners").select("*").eq("profile_id", uid).maybeSingle().then(({ data }) => {
       if (!data) return;
       setExists(true);
@@ -52,7 +53,16 @@ export default function SponsorSlot({ sb, uid, until, ok, fail }) {
   }
 
   const ctr = stats?.impressions ? ((stats.clicks / stats.impressions) * 100).toFixed(1) : "0.0";
-  const mail = `mailto:${CONTROLLER.email}?subject=${encodeURIComponent("Sponsor vitrini açtırmak istiyorum")}`;
+  async function request(on) {
+    setBusy(true);
+    const { error } = on
+      ? await sb.from("sponsor_requests").upsert({ profile_id: uid, requested_at: new Date().toISOString() })
+      : await sb.from("sponsor_requests").delete().eq("profile_id", uid);
+    setBusy(false);
+    if (error) return fail("İşlem yapılamadı: " + error.message);
+    setReq(on ? new Date().toISOString() : null);
+    ok(on ? "Talebin alındı. Seninle iletişime geçeceğiz." : "Talebin geri alındı.");
+  }
 
   return (
     <div className="card" style={{ marginBottom: 14 }}>
@@ -63,7 +73,14 @@ export default function SponsorSlot({ sb, uid, until, ok, fail }) {
       <p className="sm mu" style={{ margin: "8px 0 12px" }}>
         Sponsorunu profilinin en üstünde, büyük ve görselli bir kartla göster. Alan açıkken profilinde ActiWay reklamı görünmez; sponsorun tek başına öne çıkar. Bu ücretli bir ektir.
       </p>
-      {!active && <a className="btn block" href={mail} style={{ marginBottom: 12 }}>Sponsor vitrini açtırmak için bize yaz</a>}
+      {!active && !req && <button className="btn pri block" disabled={busy} onClick={() => request(true)} style={{ marginBottom: 12 }}>Sponsor vitrini talep et</button>}
+      {!active && req && (
+        <div className="card" style={{ background: "var(--sf2)", padding: 12, marginBottom: 12 }}>
+          <b>Talebin alındı</b> <span className="sm mu">({new Date(req).toLocaleDateString("tr-TR")})</span>
+          <p className="sm mu" style={{ margin: "4px 0 8px" }}>Ödeme ve açılış için seninle iletişime geçeceğiz. Bu arada kartını hazırlayabilirsin.</p>
+          <button className="btn" style={{ minHeight: 38 }} disabled={busy} onClick={() => request(false)}>Talebi geri al</button>
+        </div>
+      )}
 
       {exists && stats && (
         <div className="stats3">

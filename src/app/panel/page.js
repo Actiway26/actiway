@@ -7,6 +7,7 @@ import { ListEditor, AvailabilityEditor } from "@/components/panel/Extras";
 import PasswordCard from "@/components/panel/PasswordCard";
 import Students from "@/components/panel/Students";
 import SponsorSlot from "@/components/panel/SponsorSlot";
+import ProfileStats from "@/components/panel/ProfileStats";
 
 const EMPTY = { full_name: "", slug: "", role: "athlete", branch: "Fitness", city: "", bio: "", phone_public: "", instagram: "", email_public: "", audiences: [] };
 const EMPTY_C = { name: "", category: "", event_date: "", location: "", placement: "1", description: "", sponsors: "" };
@@ -45,6 +46,8 @@ export default function Panel() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [vmode, setVmode] = useState("competitions");
   const [slotUntil, setSlotUntil] = useState(null);
+  const [show, setShow] = useState({ show_views: true, show_interest: true });
+  const [birthYear, setBirthYear] = useState("");
 
   useEffect(() => {
     sb.auth.getSession().then(async ({ data }) => {
@@ -65,6 +68,8 @@ export default function Panel() {
       setPhoto(p.photo_url);
       setVmode(p.vitrin_mode || "competitions");
       setSlotUntil(p.sponsor_slot_until || null);
+      setShow({ show_views: p.show_views !== false, show_interest: p.show_interest !== false });
+      sb.from("profile_private").select("birth_year").eq("profile_id", uid).maybeSingle().then(({ data: pp }) => setBirthYear(pp?.birth_year ? String(pp.birth_year) : ""));
       setF({ ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, p[k] ?? ""])) });
       const [{ data: cs }, { data: ph }] = await Promise.all([
         sb.from("competitions").select("*").eq("profile_id", uid).order("event_date", { ascending: false }),
@@ -109,6 +114,11 @@ export default function Panel() {
     if (error) {
       if (error.code === "23505") return setErr("Bu kısa link başkası tarafından alınmış.");
       return setErr("Kaydedilemedi: " + error.message);
+    }
+    if (birthYear !== "" || exists) {
+      const by = birthYear ? Number(birthYear) : null;
+      const { error: be } = await sb.from("profile_private").upsert({ profile_id: user.id, birth_year: by });
+      if (be) setErr("Doğum yılı kaydedilemedi; geçerli bir yıl yazın.");
     }
     setF({ ...f, slug });
     if (!exists) { await importDraft(user.id); await loadAll(user.id); }
@@ -198,7 +208,8 @@ export default function Panel() {
         <div className="two" style={{ marginBottom: 14 }}>
           <a className="btn" href="/panel/adaylar">Aday listesi</a>
           <a className="btn" href="/panel/reklamlar">Reklamlar</a>
-          <a className="btn" href="/panel/sponsor-alanlari" style={{ gridColumn: "1 / -1" }}>Sponsor alanları</a>
+          <a className="btn" href="/panel/sponsor-alanlari">Sponsor alanları</a>
+          <a className="btn" href="/panel/istatistikler">İstatistikler</a>
         </div>
       )}
 
@@ -211,6 +222,7 @@ export default function Panel() {
           <a className="btn" style={{ width: "100%" }} href={`/${f.slug}`}>Profilimi görüntüle</a>
         </div>
       )}
+      {exists && <ProfileStats sb={sb} uid={user.id} showViews={show.show_views} showInterest={show.show_interest} onChange={(k, v) => setShow({ ...show, [k]: v })} ok={flash} fail={setErr} />}
 
       {(msg || err) && (
         <div role="status" onClick={() => { setMsg(""); setErr(""); }}
@@ -250,6 +262,7 @@ export default function Panel() {
           <div className="fl"><label htmlFor="ig">Instagram kullanıcı adı</label><input id="ig" value={f.instagram} onChange={set("instagram")} /></div>
           <div className="fl"><label htmlFor="em">Herkese açık e-posta</label><input id="em" type="email" value={f.email_public} onChange={set("email_public")} /></div>
         </div>
+        <div className="fl"><label htmlFor="by">Doğum yılı <span className="mu" style={{ fontWeight: 400 }}>(isteğe bağlı, profilde görünmez)</span></label><input id="by" inputMode="numeric" maxLength={4} placeholder="1995" value={birthYear} onChange={(e) => setBirthYear(e.target.value.replace(/\D/g, ""))} /></div>
         <div className="fl"><label htmlFor="bi">Biyografi</label><textarea id="bi" maxLength={1000} value={f.bio} onChange={set("bio")} /></div>
         {f.role !== "athlete" && (
           <div className="fl">

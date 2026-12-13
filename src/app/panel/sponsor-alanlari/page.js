@@ -13,16 +13,19 @@ export default function SponsorAlanlari() {
   const [state, setState] = useState("loading");
   const [rows, setRows] = useState([]);
   const [banners, setBanners] = useState({});
+  const [reqs, setReqs] = useState({});
   const [q, setQ] = useState("");
 
   async function load() {
-    const [{ data: ps, error }, { data: bs }] = await Promise.all([
+    const [{ data: ps, error }, { data: bs }, { data: rq }] = await Promise.all([
       sb.from("profiles").select("id, full_name, slug, role, sponsor_slot_until").order("full_name"),
       sb.from("sponsor_banners").select("profile_id, sponsor_name, impressions, clicks"),
+      sb.from("sponsor_requests").select("profile_id, requested_at"),
     ]);
     if (error) return setState("denied");
     setRows(ps || []);
     setBanners(Object.fromEntries((bs || []).map((b) => [b.profile_id, b])));
+    setReqs(Object.fromEntries((rq || []).map((r) => [r.profile_id, r.requested_at])));
     setState("ok");
   }
   useEffect(() => {
@@ -39,10 +42,12 @@ export default function SponsorAlanlari() {
     if (until === null && !window.confirm(`${p.full_name} için sponsor vitrini kapatılsın mı?`)) return;
     const { error } = await sb.from("profiles").update({ sponsor_slot_until: until }).eq("id", p.id);
     if (error) return alert("Kaydedilemedi: " + error.message);
+    if (until && reqs[p.id]) await sb.from("sponsor_requests").delete().eq("profile_id", p.id);
     load();
   }
 
-  const list = rows.filter((r) => !q || r.full_name.toLocaleLowerCase("tr").includes(q.toLocaleLowerCase("tr")) || r.slug.includes(q));
+  const list = rows.filter((r) => !q || r.full_name.toLocaleLowerCase("tr").includes(q.toLocaleLowerCase("tr")) || r.slug.includes(q))
+    .sort((a, b) => (reqs[b.id] ? 1 : 0) - (reqs[a.id] ? 1 : 0));
   const activeCount = rows.filter((r) => r.sponsor_slot_until && r.sponsor_slot_until >= today()).length;
 
   return (
@@ -64,6 +69,7 @@ export default function SponsorAlanlari() {
                   <div>
                     <a href={`/${p.slug}`} target="_blank" rel="noopener" style={{ textDecoration: "none" }}><b style={{ fontSize: 17 }}>{p.full_name}</b></a>
                     <div className="sm mu">{roles[p.role]} · /{p.slug}</div>
+                    {reqs[p.id] && <div className="sm" style={{ color: "#f3c76b", fontWeight: 700 }}>Talep var · {new Date(reqs[p.id]).toLocaleDateString("tr-TR")}</div>}
                     <div className="sm mu">{b ? `Kart hazır: ${b.sponsor_name} · ${b.impressions} görüntülenme · ${b.clicks} tıklama` : "Kart henüz hazırlanmadı"}</div>
                   </div>
                   <span className="pill" style={{ height: "fit-content", ...(active ? { background: "#12341f", color: "#7ee2a1" } : {}) }}>{active ? `${p.sponsor_slot_until}'e kadar` : "Kapalı"}</span>

@@ -21,6 +21,7 @@ async function load(slug) {
     q("student_photos").order("sort_order"),
     q("sponsor_banners").maybeSingle(),
   ]);
+  const { data: cnt } = await sb.rpc("profile_counts", { p_profile: p.id });
   return {
     profile: p,
     competitions: comps.data || [],
@@ -32,6 +33,7 @@ async function load(slug) {
     students: studs.data || [],
     studentPhotos: sphotos.data || [],
     sponsorBanner: sban.data || null,
+    counts: Array.isArray(cnt) ? cnt[0] || null : cnt || null,
   };
 }
 

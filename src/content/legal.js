@@ -4,7 +4,7 @@ export const CONTROLLER = {
   email: "h.furkanbalci11@hotmail.com",
   site: "actiway.vercel.app",
 };
-export const LEGAL_UPDATED = "12 Aralık 2026";
+export const LEGAL_UPDATED = "13 Aralık 2026";
 
 // Blok türleri: p, h2, ul
 export const kvkk = {
@@ -17,10 +17,11 @@ export const kvkk = {
     { t: "h2", x: "2. Hangi verileri işliyoruz?" },
     { t: "ul", x: [
       "Hesap bilgileri: e-posta adresi ve şifre (şifren şifrelenmiş olarak saklanır, biz göremeyiz).",
-      "Profil bilgileri: adın, kısa linkin, rolün, branşın, şehrin, biyografin, profil ve müsabaka fotoğrafların, müsabaka dereceleri, sponsorlar, sertifikalar, paketler, müsaitlik saatleri ve profilinde herkese açık olarak paylaşmayı seçtiğin telefon, e-posta ve Instagram bilgileri.",
+      "Profil bilgileri: adın, kısa linkin, rolün, branşın, şehrin, biyografin, profil ve müsabaka fotoğrafların, müsabaka dereceleri, sponsorlar, sertifikalar, paketler, müsaitlik saatleri ve profilinde herkese açık olarak paylaşmayı seçtiğin telefon, e-posta ve Instagram bilgileri. İsteğe bağlı olarak verdiğin doğum yılı profilinde gösterilmez; yalnızca yaş dağılımı istatistiği için kullanılır.",
       "Profil önizleme formu: adın, telefonun ve/veya e-postan, rolün, branşın, şehrin ve formda yazdığın profil taslağı. Önizlemede seçtiğin fotoğraf sunucularımıza yüklenmez; yalnızca kendi cihazında görünür.",
       "Öğrenci vitrini: antrenörün eklediği görünecek ad (baş harfler olabilir), yaş, başlangıç noktası, hedef, süre, gelişim maddeleri, yorum ve fotoğraflar; öğrencinin onay kaydı (onay zamanı, onay metni, cihaz/tarayıcı bilgisi ve IP adresi).",
       "Teknik veriler: güvenlik ve hata takibi için sunucu kayıtları (IP adresi, tarayıcı bilgisi, işlem zamanı).",
+      "Kullanım sayıları: profillerin günlük toplam görüntülenme ve program talebi sayıları ile reklamların gösterim ve tıklama sayıları. Bu sayılar kimin baktığını kaydetmez; aynı ziyaretin tekrar sayılmaması için tarayıcında o güne ait bir işaret tutulur.",
     ] },
 
     { t: "h2", x: "3. Verileri hangi amaçlarla işliyoruz?" },

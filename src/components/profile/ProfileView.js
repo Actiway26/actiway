@@ -11,6 +11,7 @@ import QR from "./QR";
 import { Icon, Verified } from "./icons";
 
 const tl = (kurus) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(kurus / 100) + " TL";
+const nf = (n) => new Intl.NumberFormat("tr-TR").format(n);
 const initials = (n) => (n || "").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 const DAYS = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
 const DSHORT = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
@@ -24,11 +25,20 @@ function waLink(phone, text) {
   return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
-export default function ProfileView({ profile: p, competitions, photos, sponsors, certificates, packages, availability, students = [], studentPhotos = [], sponsorBanner = null, embedded = false }) {
+export default function ProfileView({ profile: p, competitions, photos, sponsors, certificates, packages, availability, students = [], studentPhotos = [], sponsorBanner = null, counts = null, embedded = false }) {
   const slotOn = !!(sponsorBanner && p.sponsor_slot_until && p.sponsor_slot_until >= new Date().toISOString().slice(0, 10));
   const [origin, setOrigin] = useState("");
   const [toast, setToast] = useState("");
   useEffect(() => setOrigin(window.location.origin), []);
+  // Ziyaret sayacı: aynı tarayıcı günde bir kez sayılır; kim olduğu kaydedilmez
+  const dayKey = (k) => `aw-${k}-${p.id}-${new Date().toISOString().slice(0, 10)}`;
+  const track = (k) => {
+    if (embedded) return;
+    try { if (localStorage.getItem(dayKey(k))) return; localStorage.setItem(dayKey(k), "1"); } catch {}
+    getSupabase().rpc("track_profile", { p_profile: p.id, p_kind: k }).then(() => {});
+  };
+  useEffect(() => { track("view"); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [p.id]);
+  const interest = () => track("interest");
   const url = `${origin}/${p.slug}`;
   const say = (t) => { setToast(t); setTimeout(() => setToast(""), 2200); };
 
@@ -108,6 +118,12 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
 
             <h1 className="name">{p.full_name}{p.is_verified && <Verified />}</h1>
             {p.bio && <p className="bio">{p.bio}</p>}
+            {(counts?.views > 0 || counts?.interest > 0) && (
+              <div className="cnt">
+                {counts.views > 0 && <span><b>{nf(counts.views)}</b> görüntülenme</span>}
+                {counts.interest > 0 && <span><b>{nf(counts.interest)}</b> kişi program sordu</span>}
+              </div>
+            )}
             {(p.city || p.branch) && (
               <p className="loc">{[p.branch, p.city].filter(Boolean).join(" · ")}</p>
             )}
@@ -183,7 +199,7 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
           {packages.length > 0 && (
             <section className="card">
               <h2>Programlarım</h2>
-              <Programs packages={packages.slice(0, 4)} p={p} />
+              <Programs packages={packages.slice(0, 4)} p={p} onInterest={interest} />
               {packages.length > 4 && <button className="btn block" style={{ marginTop: 12 }} onClick={() => go("programlar")}>Bütün Programları Görüntüle {Icon.spark}</button>}
             </section>
           )}
@@ -245,12 +261,12 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
       {tab === "programlar" && (
         <>
           <div className="sec"><h2>Programlar</h2><span className="sm mu">Kartla taksit</span></div>
-          <Programs packages={packages} p={p} full />
+          <Programs packages={packages} p={p} full onInterest={interest} />
           <p className="note">Online ödeme çok yakında. Şimdilik "Bilgi al" ile doğrudan iletişime geçebilirsiniz.</p>
         </>
       )}
 
-      {tab === "randevu" && <Booking p={p} availability={availability} />}
+      {tab === "randevu" && <Booking p={p} availability={availability} onInterest={interest} />}
 
       {tab === "paylas" && (
         <section className="card" style={{ textAlign: "center" }}>
@@ -274,7 +290,7 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
   );
 }
 
-function Programs({ packages, p, full }) {
+function Programs({ packages, p, full, onInterest }) {
   return (
     <div className="grid2">
       {packages.map((k, i) => {
@@ -290,7 +306,7 @@ function Programs({ packages, p, full }) {
             <div className="price">{tl(k.price_kurus)}</div>
             {n > 1 && <div className="sm mu">{n} taksit × {tl(Math.round(k.price_kurus / n))}</div>}
             {full && p.phone_public && (
-              <a className="btn" style={{ minHeight: 42, marginTop: 10 }}
+              <a className="btn" style={{ minHeight: 42, marginTop: 10 }} onClick={onInterest}
                 href={waLink(p.phone_public, `Merhaba, "${k.title}" programı hakkında bilgi almak istiyorum.`)}>Bilgi al</a>
             )}
           </div>
@@ -300,7 +316,7 @@ function Programs({ packages, p, full }) {
   );
 }
 
-function Booking({ p, availability }) {
+function Booking({ p, availability, onInterest }) {
   const [busy, setBusy] = useState([]);
   const [day, setDay] = useState(null);
   const [sel, setSel] = useState(null);
@@ -352,7 +368,7 @@ function Booking({ p, availability }) {
               <span className="mu">{sel.a.duration_min} dk · {loc[sel.a.location] || ""}</span>
             </p>
             {p.phone_public && (
-              <a className="btn pri block" href={waLink(p.phone_public, `Merhaba, ${DAYS[sel.t.getDay()]} ${sel.t.getDate()} ${MONTHS[sel.t.getMonth()]} saat ${sel.a.start_time.slice(0, 5)} için ders randevusu almak istiyorum.`)}>
+              <a className="btn pri block" onClick={onInterest} href={waLink(p.phone_public, `Merhaba, ${DAYS[sel.t.getDay()]} ${sel.t.getDate()} ${MONTHS[sel.t.getMonth()]} saat ${sel.a.start_time.slice(0, 5)} için ders randevusu almak istiyorum.`)}>
                 Randevu iste
               </a>
             )}
@@ -434,6 +450,8 @@ const CSS = `
 .socials a { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--sf2); border: 1px solid var(--ln); }
 .socials svg { width: 22px; height: 22px; stroke: #fff; fill: none; stroke-width: 1.7; }
 .aud { margin: -6px 0 18px; }
+.cnt { display: flex; gap: 14px; flex-wrap: wrap; margin: -4px 0 14px; font-size: 14px; color: var(--mu); }
+.cnt b { color: var(--ink); }
 .vseg { display: flex; background: var(--sf2); border: 1px solid var(--ln); border-radius: 16px; padding: 4px; }
 .vseg button { flex: 1; min-height: 42px; border: 0; background: none; border-radius: 12px; color: var(--mu2); font-weight: 600; cursor: pointer; }
 .vseg button.on { background: #fff; color: #000; }
