@@ -44,6 +44,8 @@ export async function generateMetadata({ params }) {
   return {
     title: `${d.profile.full_name} | ${brand.name}`,
     description: d.profile.bio?.slice(0, 160) || `${d.profile.full_name} – ${brand.name} profili`,
+    openGraph: { type: "profile", title: `${d.profile.full_name} | ${brand.name}`, description: d.profile.bio?.slice(0, 160) || `${d.profile.full_name} – ${brand.name} profili`, siteName: brand.name, locale: "tr_TR" },
+    twitter: { card: "summary_large_image" },
   };
 }
 

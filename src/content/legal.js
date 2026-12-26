@@ -59,7 +59,7 @@ export const kvkk = {
     { t: "h2", x: "7. Ne kadar süre saklıyoruz?" },
     { t: "ul", x: [
       "Hesap ve profil bilgileri: hesabın açık kaldığı sürece. Hesabını silmek istediğinde bilgilerin silinir.",
-      "Profil önizleme formu (aday kayıtları): iletişim iznini geri alana kadar; üyeliğe dönüşmezse en geç 2 yıl.",
+      "Profil önizleme formu (aday kayıtları): iletişim iznini geri alana kadar ve her durumda en geç 6 ay; bu süre dolunca kayıt otomatik olarak silinir.",
       "Öğrenci kartları ve onay kayıtları: kart yayında olduğu sürece. Öğrenci onayını geri çektiğinde veya antrenör kartı sildiğinde kart, fotoğraflar ve onay kaydı silinir. Öğrencinin seçmediği ya da reddettiği fotoğraflar hemen silinir.",
       "Teknik kayıtlar: güvenlik amacıyla gereken süre boyunca.",
     ] },

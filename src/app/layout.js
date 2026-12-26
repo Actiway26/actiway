@@ -2,6 +2,7 @@ import "./globals.css";
 import { brand } from "@/config/brand";
 
 export const metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://actiway.vercel.app"),
   title: `${brand.name} – ${brand.slogan}`,
   description: "Sporcu, antrenör ve salonlar için dijital profil, vitrin ve taksitli satış platformu.",
 };
