@@ -9,6 +9,7 @@ import SponsorBanner from "./SponsorBanner";
 import TabBar from "./TabBar";
 import QR from "./QR";
 import { Icon, Verified } from "./icons";
+import ReportProfile from "@/components/ReportProfile";
 
 const tl = (kurus) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(kurus / 100) + " TL";
 const nf = (n) => new Intl.NumberFormat("tr-TR").format(n);
@@ -206,6 +207,7 @@ export default function ProfileView({ profile: p, competitions, photos, sponsors
 
           {!embedded && !p.ads_off && !slotOn && <AdSlot placement="profil" />}
           <Contact p={p} url={url} wa={wa} />
+          {!embedded && p.id && <ReportProfile profileId={p.id} />}
         </>
       )}
 

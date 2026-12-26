@@ -8,6 +8,7 @@ import PasswordCard from "@/components/panel/PasswordCard";
 import Students from "@/components/panel/Students";
 import SponsorSlot from "@/components/panel/SponsorSlot";
 import ProfileStats from "@/components/panel/ProfileStats";
+import Verification from "@/components/panel/Verification";
 
 const EMPTY = { full_name: "", slug: "", role: "athlete", branch: "Fitness", city: "", bio: "", phone_public: "", instagram: "", email_public: "", audiences: [] };
 const EMPTY_C = { name: "", category: "", event_date: "", location: "", placement: "1", description: "", sponsors: "" };
@@ -54,7 +55,11 @@ export default function Panel() {
       const u = data.session?.user;
       if (!u) { window.location.href = "/giris"; return; }
       setUser(u);
-      sb.rpc("is_admin").then(({ data: a }) => setIsAdmin(!!a));
+      sb.rpc("is_admin").then(async ({ data: a }) => {
+        if (a) return setIsAdmin(true);
+        const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aal?.currentLevel === "aal1" && aal?.nextLevel === "aal2") setIsAdmin(true);
+      });
       await loadAll(u.id);
       setReady(true);
     });
@@ -217,6 +222,7 @@ export default function Panel() {
           <a className="btn" style={{ width: "100%" }} href={`/${f.slug}`}>Profilimi görüntüle</a>
         </div>
       )}
+      {exists && <Verification sb={sb} uid={user.id} ok={flash} fail={setErr} />}
       {exists && <ProfileStats sb={sb} uid={user.id} showViews={show.show_views} showInterest={show.show_interest} onChange={(k, v) => setShow({ ...show, [k]: v })} ok={flash} fail={setErr} />}
 
       {(msg || err) && (

@@ -21,6 +21,7 @@ export const kvkk = {
       "Profil önizleme formu: adın, telefonun ve/veya e-postan, rolün, branşın, şehrin ve formda yazdığın profil taslağı. Önizlemede seçtiğin fotoğraf sunucularımıza yüklenmez; yalnızca kendi cihazında görünür.",
       "Öğrenci vitrini: antrenörün eklediği görünecek ad (baş harfler olabilir), yaş, başlangıç noktası, hedef, süre, gelişim maddeleri, yorum ve fotoğraflar; öğrencinin onay kaydı (onay zamanı, onay metni, cihaz/tarayıcı bilgisi ve IP adresi).",
       "Teknik veriler: güvenlik ve hata takibi için sunucu kayıtları (IP adresi, tarayıcı bilgisi, işlem zamanı).",
+      "Doğrulama ve şikâyetler: mavi tik için yüklediğin belge yalnızca yönetici tarafından incelenir, profilinde yayınlanmaz ve karar verildikten sonra silinir. Bir profili bildirdiğinde seçtiğin sebep ve yazdığın açıklama kaydedilir; bildirilen kişiye kimin bildirdiği gösterilmez.",
       "Kullanım sayıları: profillerin günlük toplam görüntülenme ve program talebi sayıları ile reklamların gösterim ve tıklama sayıları. Bu sayılar kimin baktığını kaydetmez; aynı ziyaretin tekrar sayılmaması için tarayıcında o güne ait bir işaret tutulur.",
     ] },
 

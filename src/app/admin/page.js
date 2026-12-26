@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { brand, roles } from "@/config/brand";
+import { MfaChallenge, MfaSetup } from "@/components/admin/Mfa";
 
 const nf = (n) => new Intl.NumberFormat("tr-TR").format(n || 0);
 const dt = (s) => (s ? new Date(s).toLocaleDateString("tr-TR", { day: "2-digit", month: "short", year: "numeric" }) : "—");
@@ -13,7 +14,8 @@ const ago = (s) => {
 const today = () => new Date().toISOString().slice(0, 10);
 const lc = (s) => (s || "").toLocaleLowerCase("tr");
 
-const TABS = [["genel", "Genel"], ["uyeler", "Üyeler"], ["ogrenci", "Öğrenci kartları"], ["araclar", "Araçlar"]];
+const TABS = [["genel", "Genel"], ["uyeler", "Üyeler"], ["basvuru", "Başvurular"], ["sikayet", "Şikâyetler"], ["ogrenci", "Öğrenci kartları"], ["guvenlik", "Güvenlik"], ["araclar", "Araçlar"]];
+const REASON = { sahte: "Sahte profil / taklit", foto: "Başkasının fotoğrafı", uygunsuz: "Uygunsuz içerik", yaniltici: "Yanıltıcı bilgi", diger: "Diğer" };
 const FILTERS = [
   ["all", "Hepsi"], ["athlete", "Sporcu"], ["coach", "Antrenör"], ["gym", "Salon"],
   ["noprofile", "Profili yok"], ["hidden", "Gizli"], ["verified", "Doğrulanmış"], ["sponsor", "Sponsor vitrini"],
@@ -32,17 +34,25 @@ export default function Admin() {
   const [flt, setFlt] = useState("all");
   const [open, setOpen] = useState(null);
   const [msg, setMsg] = useState("");
+  const [verifs, setVerifs] = useState([]);
+  const [reports, setReports] = useState([]);
+  const [mfaOn, setMfaOn] = useState(true);
 
   const flash = (m) => { setMsg(m); setTimeout(() => setMsg(""), 2500); };
 
   async function load() {
-    const [st, us, stu] = await Promise.all([
+    const [st, us, stu, vr, rp, mf] = await Promise.all([
       sb.rpc("admin_stats"),
       sb.rpc("admin_users"),
       sb.from("students").select("id, profile_id, display_name, age, goal, status, created_at, approved_at, photo_count").order("created_at", { ascending: false }),
+      sb.from("verification_requests").select("*").order("created_at", { ascending: false }).limit(100),
+      sb.from("reports").select("*").order("created_at", { ascending: false }).limit(200),
+      sb.auth.mfa.listFactors(),
     ]);
     if (st.error || us.error) return setState("denied");
     setStats(st.data); setUsers(us.data || []); setStudents(stu.data || []); setLeadsNew(st.data?.leads_new || 0);
+    setVerifs(vr.data || []); setReports(rp.data || []);
+    setMfaOn(!!(mf.data?.totp || []).find((x) => x.status === "verified"));
     setState("ok");
   }
 
@@ -50,6 +60,8 @@ export default function Admin() {
     try { const h = window.location.hash.slice(1); if (TABS.some(([k]) => k === h)) setTab(h); } catch {}
     sb.auth.getSession().then(async ({ data }) => {
       if (!data.session) { window.location.href = "/giris"; return; }
+      const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal?.currentLevel === "aal1" && aal?.nextLevel === "aal2") return setState("mfa");
       const { data: admin } = await sb.rpc("is_admin");
       if (!admin) return setState("denied");
       load();
@@ -90,10 +102,46 @@ export default function Admin() {
     flash("Kart silindi.");
   }
 
+  async function review(v, approve, badge, note) {
+    if (!approve && !window.confirm("Başvuru reddedilsin mi?")) return;
+    const { error } = await sb.rpc("admin_review_verification", { p_id: v.id, p_approve: approve, p_badge: badge || null, p_note: note || null });
+    if (error) return alert("Kaydedilemedi: " + error.message);
+    await sb.storage.from("verification-docs").remove([v.document_path]);
+    setVerifs(verifs.map((x) => (x.id === v.id ? { ...x, status: approve ? "approved" : "rejected", admin_note: note || null, reviewed_at: new Date().toISOString() } : x)));
+    if (approve) setUsers(users.map((u) => (u.id === v.profile_id ? { ...u, is_verified: true, badge: badge || u.badge } : u)));
+    flash(approve ? "Onaylandı, mavi tik verildi." : "Başvuru reddedildi.");
+  }
+  async function openDoc(v) {
+    const w = window.open("", "_blank");
+    const { data, error } = await sb.storage.from("verification-docs").createSignedUrl(v.document_path, 120);
+    if (error || !data?.signedUrl) { w && w.close(); return alert("Belge açılamadı (incelenen başvuruların belgesi silinir)."); }
+    if (w) w.location.href = data.signedUrl; else window.location.href = data.signedUrl;
+  }
+  async function closeReport(r, status, hide) {
+    if (hide) {
+      const u = byId[r.profile_id];
+      if (!window.confirm(`${u?.full_name || "Bu profil"} sitede gizlensin mi? (Hesap silinmez, sonra Üyeler'den tekrar açabilirsin.)`)) return;
+      const { error: he } = await sb.from("profiles").update({ is_published: false }).eq("id", r.profile_id);
+      if (he) return alert("Gizlenemedi: " + he.message);
+      setUsers(users.map((x) => (x.id === r.profile_id ? { ...x, is_published: false } : x)));
+    }
+    const ids = hide ? reports.filter((x) => x.profile_id === r.profile_id && x.status === "open").map((x) => x.id) : [r.id];
+    const { data: me } = await sb.auth.getUser();
+    const { error } = await sb.from("reports").update({ status, resolved_by: me?.user?.id || null, resolved_at: new Date().toISOString() }).in("id", ids);
+    if (error) return alert("Kaydedilemedi: " + error.message);
+    setReports(reports.map((x) => (ids.includes(x.id) ? { ...x, status } : x)));
+    flash(hide ? "Profil gizlendi, şikâyet kapatıldı." : status === "resolved" ? "Çözüldü olarak işaretlendi." : "Şikâyet yok sayıldı.");
+  }
+
+  const pendingV = verifs.filter((v) => v.status === "pending");
+  const openR = reports.filter((r) => r.status === "open");
   const noProfile = users.filter((u) => !u.has_profile).length;
   const unconfirmed = users.filter((u) => !u.confirmed).length;
   const pendingStu = students.filter((s) => s.status === "pending").length;
   const todo = [
+    !mfaOn && { t: "Admin hesabında iki aşamalı giriş kapalı, açmanı öneririm", g: "guvenlik" },
+    pendingV.length > 0 && { t: `${nf(pendingV.length)} doğrulama başvurusu bekliyor`, g: "basvuru" },
+    openR.length > 0 && { t: `${nf(openR.length)} açık şikâyet var`, g: "sikayet" },
     leadsNew > 0 && { t: `${nf(leadsNew)} yeni aday seni bekliyor`, h: "/panel/adaylar" },
     stats?.sponsor_requests > 0 && { t: `${nf(stats.sponsor_requests)} sponsor vitrini talebi var`, h: "/panel/sponsor-alanlari" },
     noProfile > 0 && { t: `${nf(noProfile)} kişi hesap açmış ama profil oluşturmamış`, f: "noprofile" },
@@ -116,10 +164,11 @@ export default function Admin() {
 
       {state === "loading" && <p className="mu">Yükleniyor…</p>}
       {state === "denied" && <div className="card">Bu sayfayı sadece adminler görebilir.</div>}
+      {state === "mfa" && <MfaChallenge sb={sb} onDone={() => { setState("loading"); load(); }} />}
 
       {state === "ok" && (
         <>
-          <nav className="atabs">{TABS.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => go(k)}>{l}</button>)}</nav>
+          <nav className="atabs">{TABS.map(([k, l]) => { const n = k === "basvuru" ? pendingV.length : k === "sikayet" ? openR.length : 0; return <button key={k} className={tab === k ? "on" : ""} onClick={() => go(k)}>{l}{n > 0 && <i className="cnt">{n}</i>}</button>; })}</nav>
 
           {tab === "genel" && stats && (
             <>
@@ -140,7 +189,7 @@ export default function Admin() {
                 <h2>Yapılacaklar</h2>
                 {todo.length === 0 && <p className="mu sm" style={{ margin: 0 }}>Şu an bekleyen bir şey yok.</p>}
                 {todo.map((t, i) => (
-                  <a key={i} className="todo" href={t.h || "#uyeler"} onClick={(e) => { if (!t.h) { e.preventDefault(); setFlt(t.f); go("uyeler"); } }}>
+                  <a key={i} className="todo" href={t.h || "#" + (t.g || "uyeler")} onClick={(e) => { if (!t.h) { e.preventDefault(); if (t.g) go(t.g); else { setFlt(t.f); go("uyeler"); } } }}>
                     <span>{t.t}</span><span className="mu">→</span>
                   </a>
                 ))}
@@ -223,6 +272,49 @@ export default function Admin() {
             </>
           )}
 
+          {tab === "basvuru" && (
+            <>
+              <p className="mu sm" style={{ margin: "0 4px 10px" }}>Üyelerin mavi tik başvuruları. Belgeyi açıp kontrol et; onaylarsan mavi tik ve istersen unvan etiketi kendiliğinden verilir. Karar verince belge sistemden silinir.</p>
+              {pendingV.length === 0 && <div className="card mu">Bekleyen başvuru yok.</div>}
+              {pendingV.map((v) => <VerifyCard key={v.id} v={v} u={byId[v.profile_id]} openDoc={openDoc} review={review} />)}
+              {verifs.some((v) => v.status !== "pending") && <h2 style={{ margin: "18px 4px 8px", fontSize: 17 }}>Sonuçlananlar</h2>}
+              {verifs.filter((v) => v.status !== "pending").slice(0, 20).map((v) => (
+                <div key={v.id} className="card mini2">
+                  <span><b>{byId[v.profile_id]?.full_name || "—"}</b><small>{dt(v.reviewed_at)}{v.admin_note ? ` · ${v.admin_note}` : ""}</small></span>
+                  <em className={v.status === "approved" ? "g" : "w"}>{v.status === "approved" ? "Onaylandı" : "Reddedildi"}</em>
+                </div>
+              ))}
+            </>
+          )}
+
+          {tab === "sikayet" && (
+            <>
+              <p className="mu sm" style={{ margin: "0 4px 10px" }}>Ziyaretçilerin profillerin altındaki “Bu profili bildir” ile gönderdiği şikâyetler. Bildirenin kim olduğu gösterilmez.</p>
+              {openR.length === 0 && <div className="card mu">Açık şikâyet yok.</div>}
+              {openR.map((r) => {
+                const u = byId[r.profile_id];
+                const same = openR.filter((x) => x.profile_id === r.profile_id).length;
+                return (
+                  <div key={r.id} className="card">
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                      <span style={{ minWidth: 0 }}><b>{u?.full_name || "—"}</b><small className="mu" style={{ display: "block", fontSize: 12 }}>{dt(r.created_at)}{same > 1 ? ` · bu profil için ${same} açık şikâyet` : ""}</small></span>
+                      <em className="w tagx">{REASON[r.reason] || r.reason}</em>
+                    </div>
+                    {r.details && <p className="sm" style={{ margin: "10px 0 0", whiteSpace: "pre-wrap" }}>{r.details}</p>}
+                    <div className="acts">
+                      {u?.slug && <a className="btn" href={`/${u.slug}`} target="_blank" rel="noreferrer">Profili aç</a>}
+                      {u?.is_published && <button className="btn" onClick={() => closeReport(r, "resolved", true)}>Profili gizle</button>}
+                      <button className="btn" onClick={() => closeReport(r, "resolved")}>Çözüldü</button>
+                      <button className="btn" onClick={() => closeReport(r, "dismissed")}>Yok say</button>
+                    </div>
+                  </div>
+                );
+              })}
+            </>
+          )}
+
+          {tab === "guvenlik" && <MfaSetup sb={sb} ok={(m) => { flash(m); sb.auth.mfa.listFactors().then(({ data }) => setMfaOn(!!(data?.totp || []).find((x) => x.status === "verified"))); }} />}
+
           {tab === "ogrenci" && (
             <>
               <p className="mu sm" style={{ margin: "0 4px 10px" }}>Antrenörlerin paylaştığı öğrenci kartları. Uygunsuz bir kart görürsen buradan kaldırabilirsin. “Onay bekliyor” kartlar sitede görünmez.</p>
@@ -293,6 +385,11 @@ export default function Admin() {
         .stuact { display: flex; gap: 6px; align-items: center; flex: none; }
         .stuact .btn { min-height: 36px; padding: 0 12px; }
         .tools { display: grid; gap: 8px; } .tools a { display: block; color: var(--ink); text-decoration: none; } .tools b { display: block; font-size: 17px; margin-bottom: 2px; }
+        .atabs .cnt { font-style: normal; display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 99px; background: #f3c76b; color: #1a1206; font-size: 11px; font-weight: 700; box-sizing: border-box; }
+        .mini2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; padding: 12px 14px; }
+        .mini2 small { display: block; font-size: 12px; color: var(--mu); }
+        .mini2 em, .tagx { font-style: normal; font-size: 11px; padding: 3px 8px; border-radius: 99px; height: fit-content; white-space: nowrap; }
+        .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; } .acts .btn { min-height: 38px; padding: 0 12px; flex: 1 1 auto; }
         .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-weight: 700; font-size: 14px; z-index: 50; }
       `}</style>
     </main>
@@ -309,6 +406,30 @@ function BadgeEdit({ u, save }) {
       <div style={{ display: "flex", gap: 6 }}>
         <input value={v} maxLength={30} placeholder="Boş bırakılırsa görünmez" onChange={(e) => setV(e.target.value)} style={{ flex: 1, minWidth: 0 }} />
         <button className="btn" disabled={!changed} onClick={() => save(v.trim())} style={{ minHeight: 44 }}>Kaydet</button>
+      </div>
+    </div>
+  );
+}
+
+function VerifyCard({ v, u, openDoc, review }) {
+  const [badge, setBadge] = useState(v.requested_badge || "");
+  const [note, setNote] = useState("");
+  return (
+    <div className="card" style={{ marginBottom: 8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+        <span style={{ minWidth: 0 }}><b>{u?.full_name || "—"}</b><small className="mu" style={{ display: "block", fontSize: 12 }}>{u?.email} · {dt(v.created_at)}</small></span>
+        {u?.slug && <a className="pill" href={`/${u.slug}`} target="_blank" rel="noreferrer" style={{ height: "fit-content" }}>Profil</a>}
+      </div>
+      {v.note && <p className="sm" style={{ margin: "10px 0 0", whiteSpace: "pre-wrap" }}>{v.note}</p>}
+      {v.requested_badge && <p className="sm mu" style={{ margin: "6px 0 0" }}>İstediği unvan: <b style={{ color: "#f3c76b" }}>{v.requested_badge}</b></p>}
+      <button className="btn block" style={{ marginTop: 10 }} onClick={() => openDoc(v)}>Belgeyi aç</button>
+      <label className="sm mu" style={{ display: "block", margin: "12px 0 4px" }}>Verilecek unvan etiketi (boş bırakılırsa sadece mavi tik)</label>
+      <input value={badge} maxLength={30} onChange={(e) => setBadge(e.target.value)} placeholder="Örn. IFBB Pro" style={{ width: "100%", boxSizing: "border-box" }} />
+      <label className="sm mu" style={{ display: "block", margin: "10px 0 4px" }}>Reddedersen sebebi (üye görür)</label>
+      <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="Örn. Belge okunmuyor, daha net bir fotoğraf yükle" style={{ width: "100%", boxSizing: "border-box" }} />
+      <div className="two" style={{ marginTop: 12 }}>
+        <button className="btn" onClick={() => review(v, false, null, note.trim())}>Reddet</button>
+        <button className="btn pri" onClick={() => review(v, true, badge.trim(), null)}>Onayla</button>
       </div>
     </div>
   );
