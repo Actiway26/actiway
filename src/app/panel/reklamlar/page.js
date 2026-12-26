@@ -82,7 +82,7 @@ export default function Reklamlar() {
 
   return (
     <main className="wrap">
-      <header className="top"><a className="logo" href="/">{brand.name}</a><a className="pill" href="/panel">← Panelim</a></header>
+      <header className="top"><a className="logo" href="/">{brand.name}</a><a className="pill" href="/admin#araclar">← Admin paneli</a></header>
       <h1 style={{ fontSize: 36, margin: "6px 4px 4px" }}>Reklamlar</h1>
       <p className="mu" style={{ margin: "0 4px 14px" }}>Reklamlar her zaman “Sponsorlu” etiketiyle görünür. Sayaçlar kişisel veri tutmaz, sadece toplam gösterim ve tıklamayı sayar.</p>
       {state === "loading" && <p className="mu">Yükleniyor…</p>}

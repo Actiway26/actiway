@@ -52,7 +52,7 @@ export default function SponsorAlanlari() {
 
   return (
     <main className="wrap">
-      <header className="top"><a className="logo" href="/">{brand.name}</a><a className="pill" href="/panel">← Panelim</a></header>
+      <header className="top"><a className="logo" href="/">{brand.name}</a><a className="pill" href="/admin#araclar">← Admin paneli</a></header>
       <h1 style={{ fontSize: 34, margin: "6px 4px 4px" }}>Sponsor alanları</h1>
       <p className="mu" style={{ margin: "0 4px 14px" }}>Ödemeyi aldığın sporcunun sponsor vitrinini buradan aç veya uzat. Süre dolunca kart kendiliğinden kapanır. Şu an {activeCount} açık alan var.</p>
       {state === "loading" && <p className="mu">Yükleniyor…</p>}

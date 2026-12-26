@@ -205,12 +205,7 @@ export default function Panel() {
       <h1 style={{ fontSize: 40, margin: "6px 0 4px" }}>Panelim</h1>
       <p className="mu" style={{ marginTop: 0 }}>{user.email}</p>
       {isAdmin && (
-        <div className="two" style={{ marginBottom: 14 }}>
-          <a className="btn" href="/panel/adaylar">Aday listesi</a>
-          <a className="btn" href="/panel/reklamlar">Reklamlar</a>
-          <a className="btn" href="/panel/sponsor-alanlari">Sponsor alanları</a>
-          <a className="btn" href="/panel/istatistikler">İstatistikler</a>
-        </div>
+        <a className="btn pri block" href="/admin" style={{ marginBottom: 14 }}>Admin paneli</a>
       )}
 
       {exists && (
