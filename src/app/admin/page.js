@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { getSupabase, publicUrl } from "@/lib/supabase";
-import { brand, roles } from "@/config/brand";
+import { brand, roles, goals } from "@/config/brand";
 import { MfaChallenge, MfaSetup } from "@/components/admin/Mfa";
 
 const nf = (n) => new Intl.NumberFormat("tr-TR").format(n || 0);
@@ -347,7 +347,7 @@ export default function Admin() {
                     <div style={{ minWidth: 0 }}>
                       <b>{s.display_name}{s.age ? `, ${s.age}` : ""}</b>
                       <small className="mu">{c?.full_name || "—"} · {dt(s.created_at)} · {s.photo_count || 0} fotoğraf</small>
-                      {s.goal && <small className="mu">{s.goal}</small>}
+                      {s.goal && <small className="mu">{goals[s.goal] || s.goal}</small>}
                     </div>
                     <div className="stuact">
                       <em className={s.status === "approved" ? "g" : "w"}>{s.status === "approved" ? "Yayında" : "Onay bekliyor"}</em>
