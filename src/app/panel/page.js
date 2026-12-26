@@ -47,6 +47,7 @@ export default function Panel() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [vmode, setVmode] = useState("competitions");
   const [slotUntil, setSlotUntil] = useState(null);
+  const [appr, setAppr] = useState(null);
   const [show, setShow] = useState({ show_views: true, show_interest: true });
   const [birthYear, setBirthYear] = useState("");
 
@@ -73,6 +74,7 @@ export default function Panel() {
       setPhoto(p.photo_url);
       setVmode(p.vitrin_mode || "competitions");
       setSlotUntil(p.sponsor_slot_until || null);
+      setAppr({ status: p.approval_status || "approved", note: p.review_note || "", pub: !!p.is_published });
       setShow({ show_views: p.show_views !== false, show_interest: p.show_interest !== false });
       sb.from("profile_private").select("birth_year").eq("profile_id", uid).maybeSingle().then(({ data: pp }) => setBirthYear(pp?.birth_year ? String(pp.birth_year) : ""));
       setF({ ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, p[k] ?? ""])) });
@@ -219,7 +221,27 @@ export default function Panel() {
           <div style={{ height: 10, borderRadius: 99, background: "var(--sf2)", overflow: "hidden", margin: "8px 0" }}>
             <i style={{ display: "block", height: "100%", width: power + "%", background: "var(--grad)" }} />
           </div>
-          <a className="btn" style={{ width: "100%" }} href={`/${f.slug}`}>Profilimi görüntüle</a>
+          {appr?.pub ? <a className="btn" style={{ width: "100%" }} href={`/${f.slug}`}>Profilimi görüntüle</a>
+            : <p className="sm mu" style={{ margin: 0, textAlign: "center" }}>Profilin onaylanınca bu linkte görünecek: /{f.slug}</p>}
+        </div>
+      )}
+      {exists && appr && appr.status === "pending" && (
+        <div className="card" style={{ marginBottom: 14, borderColor: "rgba(243,199,107,.35)" }}>
+          <b style={{ color: "#f3c76b" }}>Profilin inceleniyor</b>
+          <p className="sm mu" style={{ margin: "6px 0 0" }}>Yeni profiller sitede görünmeden önce ekibimiz tarafından kontrol ediliyor. Bu sürede profilini düzenlemeye devam edebilirsin; onaylanınca kendiliğinden yayına girer.</p>
+        </div>
+      )}
+      {exists && appr && appr.status === "rejected" && (
+        <div className="card" style={{ marginBottom: 14, borderColor: "rgba(255,123,123,.35)" }}>
+          <b style={{ color: "#ff9b9b" }}>Profilin şu an yayında değil</b>
+          <p className="sm mu" style={{ margin: "6px 0 10px" }}>{appr.note ? `Not: ${appr.note}. ` : ""}Gerekli düzenlemeleri yaptıktan sonra tekrar incelemeye gönderebilirsin.</p>
+          <button className="btn block" onClick={async () => { const { error: re } = await sb.rpc("resubmit_profile"); if (re) return setErr("Gönderilemedi: " + re.message); setAppr({ ...appr, status: "pending", note: "" }); flash("Profilin tekrar incelemeye gönderildi."); }}>Düzenledim, tekrar incelemeye gönder</button>
+        </div>
+      )}
+      {exists && appr && appr.status === "approved" && !appr.pub && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <b>Profilin şu an gizli</b>
+          <p className="sm mu" style={{ margin: "6px 0 0" }}>Profilin geçici olarak yayından kaldırıldı. Bilgi için bizimle iletişime geçebilirsin.</p>
         </div>
       )}
       {exists && <Verification sb={sb} uid={user.id} ok={flash} fail={setErr} />}

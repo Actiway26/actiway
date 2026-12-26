@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { getSupabase } from "@/lib/supabase";
+import { getSupabase, publicUrl } from "@/lib/supabase";
 import { brand, roles } from "@/config/brand";
 import { MfaChallenge, MfaSetup } from "@/components/admin/Mfa";
 
@@ -14,10 +14,10 @@ const ago = (s) => {
 const today = () => new Date().toISOString().slice(0, 10);
 const lc = (s) => (s || "").toLocaleLowerCase("tr");
 
-const TABS = [["genel", "Genel"], ["uyeler", "Üyeler"], ["basvuru", "Başvurular"], ["sikayet", "Şikâyetler"], ["ogrenci", "Öğrenci kartları"], ["guvenlik", "Güvenlik"], ["araclar", "Araçlar"]];
+const TABS = [["genel", "Genel"], ["onay", "Onay bekleyenler"], ["uyeler", "Üyeler"], ["basvuru", "Başvurular"], ["sikayet", "Şikâyetler"], ["ogrenci", "Öğrenci kartları"], ["guvenlik", "Güvenlik"], ["araclar", "Araçlar"]];
 const REASON = { sahte: "Sahte profil / taklit", foto: "Başkasının fotoğrafı", uygunsuz: "Uygunsuz içerik", yaniltici: "Yanıltıcı bilgi", diger: "Diğer" };
 const FILTERS = [
-  ["all", "Hepsi"], ["athlete", "Sporcu"], ["coach", "Antrenör"], ["gym", "Salon"],
+  ["all", "Hepsi"], ["pending", "Onay bekliyor"], ["athlete", "Sporcu"], ["coach", "Antrenör"], ["gym", "Salon"],
   ["noprofile", "Profili yok"], ["hidden", "Gizli"], ["verified", "Doğrulanmış"], ["sponsor", "Sponsor vitrini"],
 ];
 
@@ -75,6 +75,7 @@ export default function Admin() {
   const list = users.filter((u) => {
     if (q && !(lc(u.full_name).includes(lc(q)) || lc(u.email).includes(lc(q)) || lc(u.slug).includes(lc(q)) || lc(u.city).includes(lc(q)))) return false;
     if (flt === "athlete" || flt === "coach" || flt === "gym") return u.role === flt;
+    if (flt === "pending") return u.approval_status === "pending";
     if (flt === "noprofile") return !u.has_profile;
     if (flt === "hidden") return u.has_profile && !u.is_published;
     if (flt === "verified") return u.is_verified;
@@ -133,6 +134,15 @@ export default function Admin() {
     flash(hide ? "Profil gizlendi, şikâyet kapatıldı." : status === "resolved" ? "Çözüldü olarak işaretlendi." : "Şikâyet yok sayıldı.");
   }
 
+  async function decide(u, approve, note) {
+    if (!approve && !window.confirm(`${u.full_name} profili reddedilsin mi? Profil sitede görünmez, kişi notunu panelinde görür.`)) return;
+    const patch = approve
+      ? { approval_status: "approved", is_published: true, review_note: null, reviewed_at: new Date().toISOString() }
+      : { approval_status: "rejected", is_published: false, review_note: (note || "").slice(0, 300) || null, reviewed_at: new Date().toISOString() };
+    await setField(u, patch, approve ? "Profil onaylandı, artık sitede görünüyor." : "Profil reddedildi.");
+  }
+
+  const pendingP = users.filter((u) => u.has_profile && u.approval_status === "pending");
   const pendingV = verifs.filter((v) => v.status === "pending");
   const openR = reports.filter((r) => r.status === "open");
   const noProfile = users.filter((u) => !u.has_profile).length;
@@ -140,6 +150,7 @@ export default function Admin() {
   const pendingStu = students.filter((s) => s.status === "pending").length;
   const todo = [
     !mfaOn && { t: "Admin hesabında iki aşamalı giriş kapalı, açmanı öneririm", g: "guvenlik" },
+    pendingP.length > 0 && { t: `${nf(pendingP.length)} yeni profil onayını bekliyor`, g: "onay" },
     pendingV.length > 0 && { t: `${nf(pendingV.length)} doğrulama başvurusu bekliyor`, g: "basvuru" },
     openR.length > 0 && { t: `${nf(openR.length)} açık şikâyet var`, g: "sikayet" },
     leadsNew > 0 && { t: `${nf(leadsNew)} yeni aday seni bekliyor`, h: "/panel/adaylar" },
@@ -168,7 +179,7 @@ export default function Admin() {
 
       {state === "ok" && (
         <>
-          <nav className="atabs">{TABS.map(([k, l]) => { const n = k === "basvuru" ? pendingV.length : k === "sikayet" ? openR.length : 0; return <button key={k} className={tab === k ? "on" : ""} onClick={() => go(k)}>{l}{n > 0 && <i className="cnt">{n}</i>}</button>; })}</nav>
+          <nav className="atabs">{TABS.map(([k, l]) => { const n = k === "onay" ? pendingP.length : k === "basvuru" ? pendingV.length : k === "sikayet" ? openR.length : 0; return <button key={k} className={tab === k ? "on" : ""} onClick={() => go(k)}>{l}{n > 0 && <i className="cnt">{n}</i>}</button>; })}</nav>
 
           {tab === "genel" && stats && (
             <>
@@ -224,7 +235,9 @@ export default function Admin() {
                         <span className="tags">
                           {u.role && <em>{roles[u.role] || u.role}</em>}
                           {u.city && <em>{u.city}</em>}
-                          {u.has_profile && !u.is_published && <em className="w">Gizli</em>}
+                          {u.approval_status === "pending" && <em className="w">Onay bekliyor</em>}
+                          {u.approval_status === "rejected" && <em className="w">Reddedildi</em>}
+                          {u.has_profile && !u.is_published && u.approval_status === "approved" && <em className="w">Gizli</em>}
                           {!u.confirmed && <em className="w">E-posta onaysız</em>}
                           {slot && <em className="g">Sponsor vitrini</em>}
                           {u.badge && <em className="g">{u.badge}</em>}
@@ -250,7 +263,7 @@ export default function Admin() {
                             <Sw on={u.is_verified} label="Doğrulanmış rozeti" hint="Profilde mavi tik olarak görünür."
                               set={(v) => setField(u, { is_verified: v }, v ? "Rozet verildi." : "Rozet kaldırıldı.")} />
                             <Sw on={u.is_published} label="Profil yayında" hint="Kapatırsan profil sitede görünmez, hesap silinmez."
-                              set={(v) => { if (!v && !window.confirm(`${u.full_name} profili sitede gizlensin mi?`)) return; setField(u, { is_published: v }, v ? "Profil yayında." : "Profil gizlendi."); }} />
+                              set={(v) => { if (!v && !window.confirm(`${u.full_name} profili sitede gizlensin mi?`)) return; setField(u, v ? { is_published: true, approval_status: "approved", review_note: null } : { is_published: false }, v ? "Profil yayında." : "Profil gizlendi."); }} />
                             <Sw on={u.ads_off} label="ActiWay reklamlarını kapat" hint="Bu profilde site reklamı gösterilmez."
                               set={(v) => setField(u, { ads_off: v }, v ? "Reklamlar kapatıldı." : "Reklamlar açıldı.")} />
                             <BadgeEdit u={u} save={(b) => setField(u, { badge: b || null }, b ? "Unvan kaydedildi." : "Unvan kaldırıldı.")} />
@@ -269,6 +282,14 @@ export default function Admin() {
                   </div>
                 );
               })}
+            </>
+          )}
+
+          {tab === "onay" && (
+            <>
+              <p className="mu sm" style={{ margin: "0 4px 10px" }}>Siteye yeni kaydolan profiller. Sen onaylayana kadar sitede görünmezler. Kişi bu sürede panelinde “Profilin inceleniyor” yazısını görür.</p>
+              {pendingP.length === 0 && <div className="card mu">Onay bekleyen profil yok.</div>}
+              {pendingP.map((u) => <ApproveCard key={u.id} u={u} decide={decide} />)}
             </>
           )}
 
@@ -430,6 +451,38 @@ function VerifyCard({ v, u, openDoc, review }) {
       <div className="two" style={{ marginTop: 12 }}>
         <button className="btn" onClick={() => review(v, false, null, note.trim())}>Reddet</button>
         <button className="btn pri" onClick={() => review(v, true, badge.trim(), null)}>Onayla</button>
+      </div>
+    </div>
+  );
+}
+
+function ApproveCard({ u, decide }) {
+  const [note, setNote] = useState("");
+  const img = publicUrl(u.photo_url);
+  return (
+    <div className="card" style={{ marginBottom: 8 }}>
+      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+        <div style={{ width: 56, height: 56, borderRadius: 99, background: "var(--sf2)", overflow: "hidden", flex: "none", display: "grid", placeItems: "center", fontWeight: 700 }}>
+          {img ? <img src={img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (u.full_name || "?").slice(0, 1)}
+        </div>
+        <span style={{ minWidth: 0 }}>
+          <b style={{ fontSize: 17 }}>{u.full_name}</b>
+          <small className="mu" style={{ display: "block", fontSize: 12 }}>{[roles[u.role] || u.role, u.branch, u.city].filter(Boolean).join(" · ")}</small>
+          <small className="mu" style={{ display: "block", fontSize: 12 }}>{u.email} · {dt(u.profile_created_at || u.created_at)}</small>
+        </span>
+      </div>
+      {u.bio && <p className="sm" style={{ margin: "12px 0 0", whiteSpace: "pre-wrap" }}>{u.bio}</p>}
+      <div className="sm mu" style={{ marginTop: 8, display: "grid", gap: 2 }}>
+        <span>Link: /{u.slug}</span>
+        {u.instagram && <span>Instagram: {u.instagram}</span>}
+        <span>{nf(u.packages)} program · {nf(u.students_approved)} öğrenci kartı</span>
+        {!u.confirmed && <span style={{ color: "#ffb45c" }}>E-postasını henüz onaylamamış</span>}
+      </div>
+      <label className="sm mu" style={{ display: "block", margin: "12px 0 4px" }}>Reddedersen sebebi (kişi panelinde görür)</label>
+      <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="Örn. Profil fotoğrafı başka birine ait görünüyor" style={{ width: "100%", boxSizing: "border-box" }} />
+      <div className="two" style={{ marginTop: 12 }}>
+        <button className="btn" onClick={() => decide(u, false, note.trim())}>Reddet</button>
+        <button className="btn pri" onClick={() => decide(u, true)}>Onayla ve yayınla</button>
       </div>
     </div>
   );
