@@ -24,7 +24,7 @@ export default async function Image({ params }) {
   const line = p ? [roles[p.role], p.branch, p.city].filter(Boolean).join(" · ") : brand.slogan || "";
   const photo = p?.photo_url ? publicUrl(p.photo_url) : null;
   const badge = p?.badge || "";
-  const text = name + line + badge + brand.name + "Profilimi incele ✓·" + "actiway";
+  const text = name + line + badge + brand.name + "Profilimi incele ✓·Doğrulanmış" + "actiway";
   const [bold, reg] = await Promise.all([font(text, 800), font(text, 500)]);
   const fonts = [bold && { name: "Inter", data: bold, weight: 800 }, reg && { name: "Inter", data: reg, weight: 500 }].filter(Boolean);
 
@@ -41,16 +41,12 @@ export default async function Image({ params }) {
         <div style={{ position: "absolute", left: 360, top: 0, width: 160, height: 630, display: "flex", background: "linear-gradient(90deg, rgba(0,0,0,0) 0%, #000 100%)" }} />
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 60px 0 40px" }}>
           <div style={{ display: "flex", fontSize: 34, fontWeight: 800, background: "linear-gradient(90deg, #35d0c6, #8b7cf6)", backgroundClip: "text", color: "transparent", marginBottom: 28 }}>{brand.name}</div>
-          <div style={{ display: "flex", alignItems: "center", fontSize: name.length > 18 ? 58 : 72, fontWeight: 800, lineHeight: 1.05 }}>
-            <span>{name}</span>
-            {p?.is_verified && (
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 46, height: 46, borderRadius: 99, background: "#3b82f6", fontSize: 28, marginLeft: 16 }}>✓</div>
-            )}
-          </div>
+          <div style={{ display: "flex", fontSize: name.length > 18 ? 58 : 72, fontWeight: 800, lineHeight: 1.05 }}>{name}</div>
           {line && <div style={{ display: "flex", fontSize: 32, fontWeight: 500, color: "#a3a3a3", marginTop: 18 }}>{line}</div>}
-          {badge && (
+          {(badge || p?.is_verified) && (
             <div style={{ display: "flex", marginTop: 22 }}>
-              <div style={{ display: "flex", fontSize: 26, fontWeight: 800, color: "#1a1206", background: "#f3c76b", borderRadius: 99, padding: "8px 22px" }}>{badge}</div>
+              {p?.is_verified && <div style={{ display: "flex", fontSize: 26, fontWeight: 800, color: "#fff", background: "#3b82f6", borderRadius: 99, padding: "8px 22px", marginRight: 12 }}>✓ Doğrulanmış</div>}
+              {badge && <div style={{ display: "flex", fontSize: 26, fontWeight: 800, color: "#1a1206", background: "#f3c76b", borderRadius: 99, padding: "8px 22px" }}>{badge}</div>}
             </div>
           )}
           <div style={{ display: "flex", marginTop: 44 }}>
